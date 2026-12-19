@@ -24,19 +24,14 @@ function persist() {
   sinceSave = 0
 }
 const battle = new Battle(state.player, (type, data) => {
-  view.event(type, data)
+  if (type !== 'status') view.event(type, data)
   if (type === 'round') {
     const r = data.reward
-    message(
-      r
-        ? (data.levelUp ? 'Level up!  ' : '') +
-            '+' +
-            r.gold +
-            ' Gold   +' +
-            r.exp +
-            ' EXP'
-        : 'Defeated · Try again',
-    )
+    toast.textContent = ''
+    if (r && !battle.player.result) {
+      const prefix = data.levelUp ? 'Level up!  ' : ''
+      message(prefix + '+' + r.gold + ' Gold   +' + r.exp + ' EXP')
+    }
     persist()
   }
   if (type !== 'death') update()
@@ -50,6 +45,11 @@ const update = initUI(
   },
   signal,
 )
+for (const action of ['next', 'farm', 'retry', 'return']) {
+  document
+    .getElementById(action)
+    .addEventListener('click', () => battle.choose(action), { signal })
+}
 function loop(now) {
   frame = requestAnimationFrame(loop)
   if (now - last < 32) return
@@ -59,7 +59,7 @@ function loop(now) {
   sinceSave += dt
   if (messageTime > 0 && (messageTime -= dt) <= 0) toast.textContent = ''
   battle.tick(dt)
-  view.draw(battle.units, elapsed, dt)
+  if (!battle.player.result) view.draw(battle, elapsed, dt)
   if (sinceSave >= 10) persist()
 }
 function pause() {
@@ -78,7 +78,7 @@ function resume() {
     battle.player.gold += gold
   }
   if (gold) message('Welcome back! +' + gold + ' Gold')
-  view.resize()
+  view.resize(battle)
   persist()
   update()
   last = performance.now()
@@ -87,7 +87,7 @@ function resume() {
 window.addEventListener(
   'resize',
   () => {
-    if (active) view.resize()
+    if (active) view.resize(battle)
   },
   { signal },
 )

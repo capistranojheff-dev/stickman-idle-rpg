@@ -1,6 +1,18 @@
-import { hero, upgrades, stages as s, enemies, boss } from './data.mjs'
+import {
+  chapterAt,
+  lastStage,
+  hero,
+  upgrades,
+  stages as s,
+  enemies,
+  boss,
+} from './data.mjs'
 export const fresh = () => ({
   stage: 1,
+  highest: 1,
+  completed: 0,
+  farming: false,
+  result: null,
   level: 1,
   exp: 0,
   gold: 0,
@@ -27,6 +39,7 @@ export function opponent(stage) {
   const type = elite ? boss : enemies[i % enemies.length]
   return {
     ...type,
+    name: elite ? chapterAt(stage).lord : type.name,
     boss: elite,
     defense: 0,
     hp: Math.round((s.hp + s.hpStep * i) * type.hp),
@@ -35,18 +48,29 @@ export function opponent(stage) {
 }
 export function advance(p, won) {
   if (!won) {
-    p.stage = Math.max(1, p.stage - 1)
+    p.result = { kind: 'defeat' }
     return
   }
-  const multiplier = p.stage % s.bossEvery === 0 ? 3 : 1
-  const gold = (s.gold + Math.floor(p.stage / 3)) * multiplier
-  const exp = (s.exp + Math.floor(p.stage / 5)) * multiplier
+  const boss = p.stage % s.bossEvery === 0
+  const first = boss && p.completed < p.stage / s.bossEvery
+  const multiplier = boss ? 3 : 1
+  const bonus = first ? p.stage * 4 : 0
+  const gold = (s.gold + Math.floor(p.stage / 3)) * multiplier + bonus
+  const exp = (s.exp + Math.floor(p.stage / 5)) * multiplier + bonus / 2
   p.gold += gold
   p.exp += exp
   while (p.exp >= required(p)) {
     p.exp -= required(p)
     p.level++
   }
-  p.stage++
-  return { gold, exp }
+  const reward = { gold, exp, bonus }
+  if (!p.farming) {
+    const next = Math.min(lastStage, p.stage + 1)
+    p.highest = Math.max(p.highest, next)
+    if (boss) {
+      p.completed = Math.max(p.completed, p.stage / s.bossEvery)
+      p.result = { kind: 'clear', ...reward }
+    } else p.stage = next
+  }
+  return reward
 }

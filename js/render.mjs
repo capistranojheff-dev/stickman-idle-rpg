@@ -1,3 +1,4 @@
+import { chapterAt } from './data.mjs'
 import { landscape } from './landscape.mjs'
 export class Renderer {
   constructor(canvas) {
@@ -5,7 +6,7 @@ export class Renderer {
     this.c = canvas.getContext('2d', { alpha: false })
     this.reset()
   }
-  resize() {
+  resize(battle) {
     const scale = Math.min(devicePixelRatio, 1.75)
     const w = (this.canvas.width = Math.max(
       1,
@@ -15,7 +16,9 @@ export class Renderer {
       1,
       Math.round(this.canvas.clientHeight * scale),
     ))
-    this.bg = landscape(w, h)
+    this.chapter = chapterAt(battle.player.stage)
+    this.bg = landscape(w, h, this.chapter)
+    this.draw(battle, 0, 0)
   }
   reset() {
     this.swing = [0, 0]
@@ -52,7 +55,12 @@ export class Renderer {
     if (this.effects.length > 28)
       this.effects.splice(0, this.effects.length - 28)
   }
-  draw(units, time, dt) {
+  draw(battle, time, dt) {
+    const { units, intro, warning } = battle
+    if (this.chapter !== chapterAt(battle.player.stage))
+      return this.resize(battle)
+    this.intro = intro
+    this.warning = warning
     const c = this.c
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.drawImage(this.bg, 0, 0)
@@ -90,7 +98,7 @@ export class Renderer {
   fighter(i, time, boss) {
     const c = this.c,
       ink = i ? '#22142e' : '#0a0a15',
-      accent = i ? '#c868ff' : '#ff4030'
+      accent = i ? this.chapter.accent : '#ff4030'
     const phase = 1 - this.swing[i] / 0.38
     const thrust = Math.sin(Math.PI * Math.sqrt(phase))
     const fall =
@@ -107,7 +115,18 @@ export class Renderer {
     c.fill()
     c.globalAlpha = 1 - fall * 0.87
     c.rotate(-fall * 1.48 - this.hit[i] * 0.66)
-    if (boss) c.scale(1.22, 1.22)
+    if (boss) {
+      const scale = 1.22 - 0.7 * Math.max(0, this.intro - 0.5) ** 2
+      c.scale(scale, scale)
+      if (this.intro) c.translate(80 * Math.max(0, this.intro - 0.55) ** 2, 0)
+      if (this.warning) {
+        c.strokeStyle = '#ffcf5c'
+        c.lineWidth = 3
+        c.beginPath()
+        c.arc(5, -51, 49 + 5 * Math.sin(time * 20), 0, 7)
+        c.stroke()
+      }
+    }
     function path(color, width, ...coords) {
       c.beginPath()
       for (let k = 0; k < coords.length; k += 2)
@@ -130,7 +149,7 @@ export class Renderer {
     path(body, 8, 3, -55, -18, -47, -26, -32)
     if (i) {
       path(
-        '#633099',
+        this.chapter.cloak,
         0,
         4,
         -61,
@@ -158,7 +177,40 @@ export class Renderer {
           6 + d * 10,
           -69,
         )
-      if (boss)
+      if (boss && this.chapter.scene === 'forest') {
+        for (const d of [-1, 1]) {
+          path('#cb9852', 4, 6 + d * 9, -85, 6 + d * 26, -98, 6 + d * 24, -112)
+          path('#cb9852', 3, 6 + d * 25, -97, 6 + d * 37, -106)
+          path(accent, 0, 6 + d * 23, -105, 6 + d * 12, -111, 6 + d * 21, -99)
+        }
+      } else if (boss && this.chapter.scene === 'ice') {
+        for (let x = -12; x < 29; x += 10)
+          path(accent, 0, x - 6, -85, x, -112 + Math.abs(x - 8), x + 6, -85)
+      } else if (boss && this.chapter.scene === 'fire') {
+        for (const d of [-1, 1])
+          path(
+            accent,
+            0,
+            6 + d * 9,
+            -77,
+            6 + d * 32,
+            -91,
+            6 + d * 35,
+            -109,
+            6 + d * 23,
+            -97,
+            6 + d * 17,
+            -104,
+          )
+      } else if (boss && this.chapter.scene === 'void') {
+        c.strokeStyle = accent
+        c.lineWidth = 3
+        c.beginPath()
+        c.ellipse(6, -103, 23, 6, 0, 0, 7)
+        c.stroke()
+        for (const d of [-1, 1])
+          path(accent, 0, 6 + d * 21, -54, 6 + d * 42, -78, 6 + d * 31, -42)
+      } else if (boss)
         path(
           '#ffc357',
           0,
@@ -217,13 +269,13 @@ export class Renderer {
     c.beginPath()
     c.arc(6, -76, 18, 0, 7)
     c.fill()
-    path(i ? '#ff69f6' : '#fffde5', 0, 3, -78, 15, -74, 10, -71)
-    path(i ? '#ff69f6' : '#fffde5', 0, 22, -78, 17, -74, 20, -71)
+    path(i ? accent : '#fffde5', 0, 3, -78, 15, -74, 10, -71)
+    path(i ? accent : '#fffde5', 0, 22, -78, 17, -74, 20, -71)
     path(accent, 6, -6, -60, 12, -57)
     path(body, 8, 4, -53, 17, -38, 30, -44)
     c.translate(30, -44)
     if (thrust > 0.36) {
-      c.fillStyle = i ? '#eb95ffa8' : '#fff5aea8'
+      c.fillStyle = i ? accent + 'a8' : '#fff5aea8'
       c.beginPath()
       c.arc(0, 0, 84, -1.55, 0.74)
       c.quadraticCurveTo(88, -16, 0, -84)
@@ -232,8 +284,8 @@ export class Renderer {
     c.rotate(0.57 + thrust * 1.55 - Math.sin(phase * 6.28) * 0.56)
     path('#361e30', 6, 0, 9, 0, -16)
     path(ink, 0, -7, -10, -5, -60, 0, -75, 6, -60, 7, -10)
-    path(i ? '#d69aff' : '#fffdec', 0, -5, -11, -4, -59, 0, -71, 4, -59, 5, -11)
-    path(i ? '#883cc6' : '#8db5d8', 0, 0, -11, 0, -69, 4, -59, 5, -11)
+    path(i ? accent : '#fffdec', 0, -5, -11, -4, -59, 0, -71, 4, -59, 5, -11)
+    path(i ? this.chapter.cloak : '#8db5d8', 0, 0, -11, 0, -69, 4, -59, 5, -11)
     path(i ? accent : '#ffbc39', 5, -10, -11, 10, -11)
     c.restore()
   }

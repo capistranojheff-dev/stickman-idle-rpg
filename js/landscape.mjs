@@ -1,5 +1,5 @@
 // Static illustration in a 400 by 440 design space.
-export function landscape(w, h) {
+export function landscape(w, h, { sky: colors, scene, hills }) {
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
@@ -25,9 +25,7 @@ export function landscape(w, h) {
     c.fill()
   }
   const sky = c.createLinearGradient(0, 0, 0, 320)
-  ;['#403873', '#9764aa', '#f79588', '#ffd187', '#ffedac'].forEach((color, i) =>
-    sky.addColorStop(i / 4, color),
-  )
+  colors.forEach((color, i) => sky.addColorStop(i / 4, color))
   rect(sky, 0, 0, 400, 440)
   for (let i = 0; i < 65; i++) {
     const x = rnd() * 400,
@@ -69,36 +67,90 @@ export function landscape(w, h) {
     c.fillStyle = color
     c.fill()
   }
-  ridge(270, '#e68583', 17)
-  ridge(293, '#ae6384', 19)
-  // Distant citadel
-  const stone = '#88517b'
-  rect(stone, 268, 220, 92, 60)
-  for (const [x, y, a] of [
-    [268, 215, 13],
-    [284, 198, 17],
-    [307, 174, 20],
-    [328, 204, 13],
-    [346, 191, 14],
-  ]) {
-    rect(stone, x, y, a, 80)
-    poly(stone, x - 4, y, x + a / 2, y - a * 1.8, x + a + 4, y)
-    rect(stone, x + a / 2, y - a * 1.8 - 14, 1, 16)
+  ridge(270, hills[0], 17)
+  ridge(293, hills[1], 19)
+  if (scene === 'castle') {
+    // Distant citadel
+    const stone = '#88517b'
+    rect(stone, 268, 220, 92, 60)
+    for (const [x, y, a] of [
+      [268, 215, 13],
+      [284, 198, 17],
+      [307, 174, 20],
+      [328, 204, 13],
+      [346, 191, 14],
+    ]) {
+      rect(stone, x, y, a, 80)
+      poly(stone, x - 4, y, x + a / 2, y - a * 1.8, x + a + 4, y)
+      rect(stone, x + a / 2, y - a * 1.8 - 14, 1, 16)
+      poly(
+        stone,
+        x + a / 2,
+        y - a * 1.8 - 14,
+        x + a / 2 - 19,
+        y - a * 1.8 - 11,
+        x + a / 2,
+        y - a * 1.8 - 7,
+      )
+      for (let j = 0; j < 3; j++)
+        rect('#ffc083', x + 4 + (j % 2) * 5, y + 5 + j * 10, 2, 5)
+    }
+  } else if (scene === 'ice') {
+    for (const x of [15, 90, 281, 326, 389]) {
+      const y = 120 + rnd() * 85
+      poly('#5599c4', x - 81, 306, x, y, x + 78, 306)
+      poly('#afe7ff', x, y, x + 78, 306, x + 12, 292)
+      poly(
+        '#efffff',
+        x - 24,
+        y + 55,
+        x,
+        y,
+        x + 24,
+        y + 55,
+        x + 7,
+        y + 38,
+        x,
+        y + 60,
+        x - 6,
+        y + 35,
+      )
+    }
+  } else if (scene === 'fire') {
+    poly('#752137', 197, 310, 292, 164, 334, 164, 440, 310)
     poly(
-      stone,
-      x + a / 2,
-      y - a * 1.8 - 14,
-      x + a / 2 - 19,
-      y - a * 1.8 - 11,
-      x + a / 2,
-      y - a * 1.8 - 7,
+      '#ff7622',
+      292,
+      164,
+      334,
+      164,
+      351,
+      203,
+      325,
+      182,
+      322,
+      225,
+      309,
+      178,
+      261,
+      215,
     )
-    for (let j = 0; j < 3; j++)
-      rect('#ffc083', x + 4 + (j % 2) * 5, y + 5 + j * 10, 2, 5)
+    for (let j = 0; j < 55; j++)
+      disc('#ffdd79', 312 + rnd() * 70 - 35, 164 - rnd() * 84, rnd() * 2)
+  } else if (scene === 'void') {
+    disc('#211433', 200, 211, 43)
+    for (let j = 0; j < 14; j++) {
+      const x = rnd() * 400,
+        y = 95 + rnd() * 120
+      poly('#491752', x - 8, y, x + 8, y, x, y + 29)
+      poly('#ff70aa', x - 8, y, x + 8, y, x, y - 4)
+    }
+  } else {
+    for (const x of [7, 37, 353, 394]) pine(x, 309, 165 + rnd() * 76, '#365960')
   }
-  ridge(307, '#714573', 12)
+  ridge(307, hills[2], 12)
   function pine(x, y, size, color) {
-    rect(color, x - size * 0.025, y - size, size * 0.05, size)
+    rect(color, x - size * 0.025, y - size * 0.83, size * 0.05, size * 0.83)
     for (let i = 0; i < 6; i++) {
       const a = size * (0.07 + 0.022 * i),
         b = y - size + i * size * 0.119
@@ -117,7 +169,7 @@ export function landscape(w, h) {
   }
   for (let i = 0; i < 75; i++) {
     const x = rnd() * 400
-    pine(x, 350, 37 + rnd() * 40 + Math.abs(x - 200) * 0.22, '#48355f')
+    pine(x, 350, 37 + rnd() * 40 + Math.abs(x - 200) * 0.22, hills[3])
   }
   ridge(345, '#302948', 8)
   for (let i = 0; i < 34; i++) {
@@ -180,5 +232,10 @@ export function landscape(w, h) {
     rect('#ffcc68', x, 352 + rnd() * 5, rnd() * 7, 1.6)
   }
   rect('#ffd27a', 0, 353, 400, 2)
+  if (scene === 'ice' || scene === 'void') {
+    rect(scene === 'ice' ? '#defaff' : '#e480ff', 0, 350, 400, 8)
+    for (let j = 0; j < 80; j++)
+      disc('#ffffffa6', rnd() * 400, 100 + rnd() * 230, rnd() * 1.8)
+  }
   return canvas
 }
