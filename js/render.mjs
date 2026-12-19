@@ -21,20 +21,22 @@ export class Renderer {
     this.draw(battle, 0, 0)
   }
   reset() {
+    this.skill = null
     this.swing = [0, 0]
     this.hit = [0, 0]
     this.dead = -1
     this.age = 0
     this.effects = []
   }
-  event(type, { i, damage }) {
+  event(type, { i, damage, skill }) {
     if (type === 'round') return this.reset()
     if (type === 'death') {
       this.dead = i
       this.age = 0
       return
     }
-    this.swing[i] = 0.38
+    if (!i) this.skill = skill
+    this.swing[i] = skill?.duration ?? 0.38
     this.hit[1 - i] = 0.28
     const x = i ? 115 : 285
     this.effects.push({
@@ -42,7 +44,7 @@ export class Renderer {
       y: 266,
       t: 0,
       damage,
-      color: i ? '#ff907c' : '#fff6bb',
+      color: i ? '#ff907c' : (skill?.color ?? '#fff6bb'),
     })
     for (let j = 0; j < 6; j++)
       this.effects.push({
@@ -99,13 +101,36 @@ export class Renderer {
     const c = this.c,
       ink = i ? '#22142e' : '#0a0a15',
       accent = i ? this.chapter.accent : '#ff4030'
-    const phase = 1 - this.swing[i] / 0.38
+    const skill = !i && this.swing[i] > 0 ? this.skill : null
+    const phase = 1 - this.swing[i] / (skill?.duration ?? 0.38)
+    const dash = skill?.id === 'dash',
+      spin = skill?.id === 'spin',
+      blade = skill?.id === 'blade'
     const thrust = Math.sin(Math.PI * Math.sqrt(phase))
     const fall =
       i === this.dead ? Math.min(1, Math.max(0, this.age - 0.12) * 2) : 0
     const bob = Math.sin(time * 4 + i * 2) * 2
-    const x = (i ? 296 : 104) + (i ? -1 : 1) * (thrust * 87 - this.hit[i] * 53)
+    const reach = dash ? 165 : spin ? 118 : blade ? 62 : 87
+    const x =
+      (i ? 296 : 104) + (i ? -1 : 1) * (thrust * reach - this.hit[i] * 53)
     c.save()
+    if (dash) {
+      for (let n = 0; n < 5; n++) {
+        c.fillStyle = n % 2 ? '#9b5cff99' : '#eed6ffcc'
+        c.fillRect(84 + n * 8, 286 + n * 12, Math.max(0, x - 84 - n * 8), 3)
+      }
+    }
+    if (blade) {
+      c.strokeStyle = '#ffed94'
+      c.globalAlpha = 1 - phase
+      c.lineWidth = 5
+      c.beginPath()
+      c.arc(289, 303, phase * 95, 0, Math.PI * 2)
+      c.stroke()
+      c.fillStyle = '#ffecaa'
+      c.fillRect(282, 242, 14 * thrust, 110)
+      c.globalAlpha = 1
+    }
     c.translate(x, 353)
     const aspect = (this.canvas.height * 400) / (this.canvas.width * 440)
     c.scale((i ? -1 : 1) * aspect, 1)
@@ -274,8 +299,17 @@ export class Renderer {
     path(accent, 6, -6, -60, 12, -57)
     path(body, 8, 4, -53, 17, -38, 30, -44)
     c.translate(30, -44)
+    if (spin) {
+      c.rotate(phase * 4 * Math.PI)
+      c.strokeStyle = '#80efffe0'
+      c.lineWidth = 6
+      c.beginPath()
+      c.arc(0, 0, 77, -3.2, -0.25)
+      c.stroke()
+    }
+    if (blade) c.scale(1 + thrust * 1.5, 1 + thrust * 1.5)
     if (thrust > 0.36) {
-      c.fillStyle = i ? accent + 'a8' : '#fff5aea8'
+      c.fillStyle = i ? accent + 'a8' : skill ? skill.color + 'aa' : '#fff5aea8'
       c.beginPath()
       c.arc(0, 0, 84, -1.55, 0.74)
       c.quadraticCurveTo(88, -16, 0, -84)
@@ -285,7 +319,18 @@ export class Renderer {
     path('#361e30', 6, 0, 9, 0, -16)
     path(ink, 0, -7, -10, -5, -60, 0, -75, 6, -60, 7, -10)
     path(i ? accent : '#fffdec', 0, -5, -11, -4, -59, 0, -71, 4, -59, 5, -11)
-    path(i ? this.chapter.cloak : '#8db5d8', 0, 0, -11, 0, -69, 4, -59, 5, -11)
+    path(
+      i ? this.chapter.cloak : (skill?.color ?? '#8db5d8'),
+      0,
+      0,
+      -11,
+      0,
+      -69,
+      4,
+      -59,
+      5,
+      -11,
+    )
     path(i ? accent : '#ffbc39', 5, -10, -11, 10, -11)
     c.restore()
   }

@@ -1,3 +1,4 @@
+import { skills, autoPriority } from './skills.mjs'
 import { lastStage } from './data.mjs'
 import { stats, opponent, advance, buy } from './progression.mjs'
 const fighter = (attributes) => ({
@@ -16,6 +17,9 @@ export class Battle {
       fighter(stats(this.player)),
       fighter(opponent(this.player.stage)),
     ]
+    this.busy = 0
+    this.casting = null
+    this.queued = null
     this.delay = 0
     this.warning = false
     this.attacks = 0
@@ -63,6 +67,50 @@ export class Battle {
     Object.assign(unit, next)
     return true
   }
+  get active() {
+    return (
+      !this.player.result &&
+      !this.delay &&
+      !this.intro &&
+      this.units[0].life > 0 &&
+      this.units[1].life > 0
+    )
+  }
+  ready(skill) {
+    return this.player.level >= skill.level && !this.player.cooldowns[skill.id]
+  }
+  cast(id) {
+    const skill = skills.find((s) => s.id === id)
+    if (
+      !skill ||
+      !this.active ||
+      this.casting ||
+      this.queued ||
+      !this.ready(skill)
+    )
+      return false
+    // Buffer one manual tap during the basic sword swing.
+    if (this.busy) {
+      this.queued = skill
+      return true
+    }
+    this.casting = skill
+    this.busy = skill.duration
+    this.player.cooldowns[id] = skill.cooldown
+    this.hit(0, this.units[0].attack * skill.power, false, skill)
+    return true
+  }
+  hit(i, damage, special, skill) {
+    const target = this.units[1 - i]
+    target.life = Math.max(0, target.life - damage)
+    if (!target.life) {
+      this.warning = false
+      this.delay = 1.05
+      this.queued = null
+    }
+    this.emit('strike', { i, damage, special, skill })
+    if (!target.life) this.emit('death', { i: 1 - i })
+  }
   tick(dt) {
     if (this.player.result) return
     if (this.intro > 0) {
@@ -81,10 +129,27 @@ export class Battle {
       }
       return
     }
+    const cd = this.player.cooldowns
+    for (const { id } of skills)
+      if (cd[id]) cd[id] = cd[id] <= dt + 1e-9 ? 0 : cd[id] - dt
+    this.busy = Math.max(0, this.busy - dt)
+    if (!this.busy) {
+      this.casting = null
+      const next =
+        this.queued ||
+        (this.player.auto && autoPriority.find((s) => this.ready(s)))
+      this.queued = null
+      if (next) this.cast(next.id)
+      if (this.delay) return
+    }
     for (let i = 0; i < 2; i++) {
       const a = this.units[i],
         b = this.units[1 - i]
       a.cooldown -= dt
+      if (!i && this.busy) {
+        a.cooldown = Math.max(0, a.cooldown)
+        continue
+      }
       const special = a.boss && this.attacks % 3 === 2
       if (special && a.cooldown <= 0.95 && !this.warning) {
         this.warning = true
@@ -96,18 +161,17 @@ export class Battle {
         this.attacks++
         this.warning = false
       }
+      if (!i) this.busy = 0.38
+      else if (this.casting?.invulnerable) {
+        this.emit('status', {})
+        continue
+      }
       const damage = Math.max(
         1,
         Math.round(a.attack * (special ? 1.45 : 1)) - b.defense,
       )
-      b.life = Math.max(0, b.life - damage)
-      if (!b.life) this.warning = false
-      this.emit('strike', { i, damage, special })
-      if (!b.life) {
-        this.delay = 1.05
-        this.emit('death', { i: 1 - i })
-        break
-      }
+      this.hit(i, damage, special)
+      if (this.delay) break
     }
   }
 }

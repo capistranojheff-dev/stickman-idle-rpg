@@ -1,4 +1,4 @@
-# Stickman Idle RPG v0.2 · Combat and Progression Update
+# Stickman Idle RPG v0.3 · Skills and Ultimate Update
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is drawn locally. No installation, build step, account or external assets are required.
@@ -29,6 +29,25 @@ warns you before every third hit. Spend gold during combat or after defeat.
 - **Farming** repeats one stage until you tap Return to resume at the highest
   unlocked stage. At Stage 50 you can keep farming or replay the final boss.
 
+## Skills
+
+Tap a skill between the battlefield and upgrades. Unlocks follow your current
+hero level, including on older saves. Auto Skill starts off. Turn it on to
+cast the strongest ready skill first. Basic attacks continue automatically.
+
+| Skill | Level | Damage | Cooldown |
+| --- | --- | --- | --- |
+| Whirlwind Slash | 2 | 200% ATK | 5 seconds |
+| Shadow Dash | 4 | 300% ATK | 8 seconds |
+| Divine Blade | 6 | 600% ATK | 20 seconds |
+
+Shadow Dash avoids incoming strikes for 0.36 seconds. Watch for the boss
+warning and time the dash near impact. One tap during a basic swing queues a
+cast. Skills hit once and cannot interrupt another skill. Cooldowns count
+active combat time and carry over between fights, retries and reloads.
+
+## Saves
+
 See [the changelog](CHANGELOG.md) for chapters and save migration details.
 
 Progress saves locally after each round and purchase, every ten seconds during
@@ -41,6 +60,7 @@ can run without saving.
 ## Development
 
 - `js/data.mjs` defines stats, opponents, stage scaling, upgrades and offline rewards.
+- `js/skills.mjs` defines the skills and defaults. `js/skillbar.mjs` handles touch controls and cooldowns.
 - `js/combat.mjs` resolves timed attacks and emits events.
 - `js/progression.mjs` handles purchases, leveling, rewards and stage changes.
 - `js/render.mjs` animates fighters and effects. `js/landscape.mjs` caches scenery.
