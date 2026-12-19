@@ -18,13 +18,13 @@ export function initSkillBar(battle, persist, signal) {
     { signal },
   )
   const buttons = skills.map((skill) => {
-    const button = document.createElement('button')
+    const button = document.getElementById(skill.id)
     button.style.setProperty('--tint', skill.color)
     button.title =
       skill.name + ' · ' + skill.power * 100 + '% ATK · ' + skill.cooldown + 's'
     button.innerHTML = `<svg viewBox="0 0 34 32" aria-hidden="true"><path d="${skill.icon}"/></svg><span></span><b></b>`
     button.addEventListener('click', () => battle.cast(skill.id), { signal })
-    auto.before(button)
+
     return { button, skill }
   })
   return () => {

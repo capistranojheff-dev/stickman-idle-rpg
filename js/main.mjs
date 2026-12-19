@@ -1,3 +1,4 @@
+import { creditGold } from './currency.mjs'
 import { initSkillBar } from './skillbar.mjs'
 import { Battle } from './combat.mjs'
 import { Renderer } from './render.mjs'
@@ -53,6 +54,31 @@ for (const action of ['next', 'farm', 'retry', 'return']) {
     .getElementById(action)
     .addEventListener('click', () => battle.choose(action), { signal })
 }
+const confirmation = document.getElementById('confirmRebirth')
+for (const id of ['rebirth', 'rebirthMenu']) {
+  document.getElementById(id).addEventListener(
+    'click',
+    () => {
+      const next = BigInt(battle.player.lifetime.rebirths) + 1n
+      document.getElementById('bonusPreview').textContent =
+        'Rebirth ' +
+        next +
+        ' grants +10% ATK and Max HP (' +
+        next * 10n +
+        '% total). Enemies gain 6% base ATK and HP per cycle.'
+      confirmation.returnValue = 'cancel'
+      confirmation.showModal()
+    },
+    { signal },
+  )
+}
+confirmation.addEventListener(
+  'close',
+  () => {
+    if (confirmation.returnValue === 'confirm') battle.choose('rebirth')
+  },
+  { signal },
+)
 function loop(now) {
   frame = requestAnimationFrame(loop)
   if (now - last < 32) return
@@ -61,6 +87,7 @@ function loop(now) {
   elapsed += dt
   sinceSave += dt
   if (messageTime > 0 && (messageTime -= dt) <= 0) toast.textContent = ''
+  if (confirmation.open) return
   battle.tick(dt)
   updateSkills()
   if (!battle.player.result) view.draw(battle, elapsed, dt)
@@ -79,7 +106,7 @@ function resume() {
   let gold = state.gold
   if (pausedAt !== null) {
     gold = earnings(pausedAt, Date.now())
-    battle.player.gold += gold
+    creditGold(battle.player, gold)
   }
   if (gold) message('Welcome back! +' + gold + ' Gold')
   view.resize(battle)

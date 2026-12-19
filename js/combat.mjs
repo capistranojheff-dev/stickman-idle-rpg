@@ -1,6 +1,6 @@
 import { skills, autoPriority } from './skills.mjs'
 import { lastStage } from './data.mjs'
-import { stats, opponent, advance, buy } from './progression.mjs'
+import { stats, opponent, advance, buy, rebirth } from './progression.mjs'
 const fighter = (attributes) => ({
   ...attributes,
   life: attributes.hp,
@@ -15,7 +15,7 @@ export class Battle {
   reset() {
     this.units = [
       fighter(stats(this.player)),
-      fighter(opponent(this.player.stage)),
+      fighter(opponent(this.player.stage, this.player.lifetime.rebirths)),
     ]
     this.busy = 0
     this.casting = null
@@ -30,6 +30,9 @@ export class Battle {
   choose(action) {
     const p = this.player
     switch (action) {
+      case 'rebirth':
+        if (!rebirth(p)) return false
+        break
       case 'retry':
         if (p.result?.kind !== 'defeat') return false
         break

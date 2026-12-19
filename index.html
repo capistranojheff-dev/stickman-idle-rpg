@@ -6,8 +6,8 @@
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   />
   <meta name="theme-color" content="#111529" />
-  <title>Stickman Idle RPG v0.3</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Stickman Idle RPG v0.3.1</title>
+  <link rel="stylesheet" href="style.css?v=031" />
   <link rel="icon" href="data:," />
   <main>
     <header>
@@ -42,7 +42,7 @@
         <strong id="stage"></strong>
         <div id="steps"></div>
       </div>
-      <div class="bars"></div>
+
       <div id="toast" role="status"></div>
       <div id="alert" role="status"></div>
       <button id="return" hidden></button>
@@ -54,7 +54,8 @@
           <div id="reward"></div>
           <div id="bonus"></div>
           <div class="actions">
-            <button id="next">Next Chapter</button>
+            <button id="rebirth" hidden>Rebirth Now</button
+            ><button id="next">Next Chapter</button>
             <button id="retry">Try Again</button>
             <button id="upgrade">Upgrade Hero</button>
             <button id="farm"></button><button id="back" hidden></button>
@@ -63,13 +64,55 @@
       </div>
     </section>
     <div id="skills" role="group" aria-label="Active skills">
+      <button id="spin" disabled></button>
+      <button id="dash" disabled></button>
+      <button id="blade" disabled></button>
       <button id="auto">Auto Skill<strong></strong></button>
     </div>
     <footer>
-      <h2>Hero Upgrades</h2>
+      <h2>
+        Hero Upgrades <small id="cycles"></small
+        ><button id="rebirthMenu" hidden>Rebirth</button>
+      </h2>
       <div id="rows"></div>
     </footer>
   </main>
   <aside>Rotate your device to portrait to play.</aside>
-  <script type="module" src="js/main.mjs"></script>
+  <dialog id="confirmRebirth" aria-labelledby="rebirthTitle">
+    <h2 id="rebirthTitle">Rebirth</h2>
+    <p id="bonusPreview"></p>
+    <p>
+      Return to Stage 1 and Level 1. Reset gold, EXP, Attack, Max HP and Defense
+      upgrades, skill unlocks and cooldowns, farming, stage unlocks and chapter
+      clears for this run.
+    </p>
+    <p>
+      Keep lifetime achievements, permanent bonuses, the Rebirth unlock,
+      permanent balances and Auto Skill settings. Clear Stage 50 again for the
+      next Rebirth.
+    </p>
+    <form method="dialog">
+      <button value="cancel" autofocus>Cancel</button
+      ><button value="confirm">Rebirth Now</button>
+    </form>
+  </dialog>
+  <script type="importmap">
+    {
+      "imports": {
+        "./js/combat.mjs": "./js/combat.mjs?v=031",
+        "./js/currency.mjs": "./js/currency.mjs?v=031",
+        "./js/data.mjs": "./js/data.mjs?v=031",
+        "./js/health.mjs": "./js/health.mjs?v=031",
+        "./js/landscape.mjs": "./js/landscape.mjs?v=031",
+        "./js/progression.mjs": "./js/progression.mjs?v=031",
+        "./js/rebirth.mjs": "./js/rebirth.mjs?v=031",
+        "./js/render.mjs": "./js/render.mjs?v=031",
+        "./js/save.mjs": "./js/save.mjs?v=031",
+        "./js/skillbar.mjs": "./js/skillbar.mjs?v=031",
+        "./js/skills.mjs": "./js/skills.mjs?v=031",
+        "./js/ui.mjs": "./js/ui.mjs?v=031"
+      }
+    }
+  </script>
+  <script type="module" src="js/main.mjs?v=031"></script>
 </html>

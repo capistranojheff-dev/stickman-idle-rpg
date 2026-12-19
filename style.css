@@ -18,7 +18,8 @@ main {
   height: 100vh;
   height: 100dvh;
   display: grid;
-  grid-template-rows: 9% 45% 11% 35%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 9% minmax(0, 1fr) clamp(52px, 10%, 80px) 35%;
   container-type: size;
   background: #161a30;
   box-shadow: 0 0 70px #060918;
@@ -28,8 +29,7 @@ header,
 .wallet,
 .row,
 button,
-h2,
-.bars {
+h2 {
   display: flex;
   align-items: center;
 }
@@ -45,8 +45,7 @@ header {
 .info {
   flex: 1;
 }
-.line,
-.bars {
+.line {
   justify-content: space-between;
 }
 strong {
@@ -56,8 +55,7 @@ small {
   color: #c7cce0;
   font-size: 2.9cqw;
 }
-.track,
-.health {
+.track {
   background: #0e1021;
   border-radius: 20px;
   overflow: hidden;
@@ -160,45 +158,9 @@ canvas {
   height: 2.7cqw;
   border-color: #ffc568;
 }
-.bars {
-  position: absolute;
-  top: 38%;
-  width: 100%;
-  padding: 0 8%;
-}
-.bars > div {
-  width: 36%;
-  font-size: min(3.9cqw, 2.35cqh);
-  text-shadow: 0 1px 3px #150c28;
-  color: white;
-}
-.name {
-  color: #271a37;
-  text-shadow: 0 1px #ffdeaa;
-  font-weight: 850;
-}
-.health {
-  height: 2.45cqh;
-  position: relative;
-  border: 2px solid #241a30;
-  background: #38243d;
-}
-.health div {
-  height: 100%;
-  background: linear-gradient(#74efac, #1fa574);
-}
-.bars > div + div .health div {
-  background: linear-gradient(#ff8075, #e53b50);
-}
-.health b {
-  position: absolute;
-  inset: 0;
-  line-height: 2cqh;
-  font-size: min(3cqw, 1.65cqh);
-}
 #toast {
   position: absolute;
-  top: 26%;
+  top: 84%;
   width: 100%;
   font-size: 4cqw;
   text-shadow:
@@ -276,7 +238,7 @@ em {
 button {
   width: 29cqw;
   height: 75%;
-  min-height: min(44px, 8cqh);
+  min-height: 44px;
   border-radius: 2.4cqw;
   background: linear-gradient(#ffe18a, #ffb336);
   border: 1px solid #ffeab1;
@@ -348,7 +310,7 @@ aside {
 }
 #alert {
   position: absolute;
-  top: 25%;
+  top: 83%;
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
@@ -364,30 +326,6 @@ aside {
 #alert.danger {
   background: #921e33;
   color: white;
-}
-.bars {
-  padding: 0 5%;
-  top: 37%;
-}
-.bars > div {
-  width: 40%;
-}
-.bars .boss {
-  width: 49%;
-}
-.boss .health {
-  height: 3.15cqh;
-  border-color: #592044;
-  box-shadow: 0 0 0 1px #ffda77;
-}
-.boss .health b {
-  line-height: 2.6cqh;
-}
-.name {
-  color: white;
-  text-shadow:
-    0 1px 4px #17112c,
-    0 0 3px #17112c;
 }
 #return,
 .actions button {
@@ -515,14 +453,19 @@ h1 {
 }
 #skills {
   display: grid;
-  grid-template-columns: repeat(3, 1fr) 0.88fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) clamp(59px, 16%, 78px);
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
   gap: 2cqw;
   background: linear-gradient(#171c34, #262c49);
   border-top: 1px solid #be9763;
-  padding: 1cqh 4cqw;
+  padding: 4px 4%;
   align-items: center;
 }
 #skills button {
+  min-width: 0;
+  max-height: 68px;
   position: relative;
   width: 100%;
   height: 100%;
@@ -540,7 +483,9 @@ h1 {
   border-color: var(--tint, #757c9a);
 }
 #skills svg {
-  height: 54%;
+  height: 50%;
+  min-height: 0;
+  max-height: 34px;
   width: 85%;
   fill: var(--tint);
 }
@@ -573,6 +518,10 @@ h1 {
   );
 }
 #skills #auto {
+  grid-column: 4;
+  grid-row: 1;
+  height: 44px;
+  font-size: 11px;
   color: #d5d8ee;
 }
 #auto strong {
@@ -595,5 +544,128 @@ h1 {
   }
   .row button {
     height: 90%;
+  }
+}
+main > * {
+  min-width: 0;
+  min-height: 0;
+}
+#cycles:empty {
+  display: none;
+}
+#cycles {
+  color: #f8c96c;
+  max-width: 18%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#rebirthMenu {
+  width: auto;
+  height: auto;
+  min-height: 32px;
+  font-size: min(3.4cqw, 2cqh);
+  padding: 0 2cqw;
+}
+#confirmRebirth {
+  width: min(92vw, 420px);
+  max-height: 92dvh;
+  overflow: auto;
+  border: 1px solid #ffd77e;
+  background: #1d223b;
+  color: #fff3dd;
+  border-radius: 16px;
+  padding: 18px;
+  font-size: clamp(13px, 3.6vw, 16px);
+  line-height: 1.45;
+}
+#confirmRebirth::backdrop {
+  background: #0c0c21cc;
+}
+#confirmRebirth h2 {
+  font-size: 18px;
+}
+#bonusPreview {
+  color: #9cf1cf;
+  overflow-wrap: anywhere;
+}
+#confirmRebirth form {
+  display: flex;
+  gap: 12px;
+}
+#confirmRebirth button {
+  flex: 1;
+  width: auto;
+  height: 46px;
+  font-size: 14px;
+}
+#confirmRebirth button:first-child {
+  background: #394360;
+  border-color: #697592;
+  box-shadow: 0 3px #101329;
+  color: white;
+}
+#result:has(#rebirth:not([hidden])) #badge {
+  display: none;
+}
+#result:has(#rebirth:not([hidden])) .actions button {
+  padding-inline: 1cqw;
+  font-size: min(3.2cqw, 2cqh);
+}
+#result {
+  overflow: auto;
+}
+#steps {
+  margin-top: 0.4cqh;
+}
+@media (max-height: 620px) {
+  h2 {
+    height: 6cqh;
+  }
+  #rows {
+    gap: 4px;
+  }
+  footer {
+    padding-bottom: 5px;
+  }
+  #skills button {
+    font-size: 10px;
+  }
+}
+
+section:has(#return:not([hidden])) :is(#alert, #toast) {
+  top: 2%;
+  background: #231e3e;
+  color: #ffe29f;
+  border-radius: 10px;
+}
+section:has(#return:not([hidden])):has(#alert:not(:empty)) #chapter,
+section:has(#return:not([hidden])):has(#toast:not(:empty):not([hidden]))
+  #chapter {
+  visibility: hidden;
+}
+#skills button span {
+  font-size: inherit;
+}
+#cycles {
+  white-space: nowrap;
+}
+.row p {
+  white-space: nowrap;
+}
+@media (max-height: 540px) {
+  main {
+    grid-template-rows: 9% minmax(0, 1fr) 52px 178px;
+  }
+  #confirmRebirth {
+    padding: 12px;
+  }
+  #result article {
+    padding-block: 5px;
+  }
+  #result #badge {
+    display: none;
+  }
+  #steps {
+    margin-top: 1px;
   }
 }

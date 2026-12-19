@@ -1,5 +1,6 @@
+import { eligible, milestone } from './rebirth.mjs'
 import { chapterAt, lastStage, upgrades, stages } from './data.mjs'
-import { cost, required } from './progression.mjs'
+import { cost, required, stats } from './progression.mjs'
 const icons = {
   attack:
     '<path fill="#ffab40" d="M4 39l12-12 5 5L9 44H4Z"/><path fill="#fff" d="M13 29L35 7l10-3-3 11-21 22Z"/><path fill="#8ecbff" stroke="none" d="M17 33L43 6l-2 8-21 21Z"/><path fill="#ffc346" d="M7 24l4-3 18 18-4 3Z"/>',
@@ -20,13 +21,6 @@ function width(el, ratio) {
 }
 export function initUI(battle, onBuy, signal) {
   const p = battle.player
-  const bars = battle.units.map(() => {
-    const box = document.createElement('div')
-    box.innerHTML =
-      '<div class="name"></div><div class="health"><div></div><b></b></div>'
-    document.querySelector('.bars').append(box)
-    return box
-  })
   const steps = Array.from({ length: stages.bossEvery }, () => {
     const dot = document.createElement('span')
     get('steps').append(dot)
@@ -59,7 +53,15 @@ export function initUI(battle, onBuy, signal) {
   return () => {
     const chapter = chapterAt(p.stage)
     const boss = battle.units[1].boss
-    bars[1].classList.toggle('boss', boss)
+    const unlocked = eligible(p)
+    const count = p.lifetime.rebirths
+    write(get('cycles'), count === '0' ? '' : '↻ ' + count)
+    get('rebirth').hidden = !unlocked || p.result?.kind !== 'clear'
+    get('rebirthMenu').hidden = !unlocked || p.result?.kind === 'clear'
+    write(
+      get('next'),
+      p.stage >= milestone ? 'Continue Adventure' : 'Next Chapter',
+    )
     write(get('chapter'), chapter.name)
     write(
       get('alert'),
@@ -75,7 +77,12 @@ export function initUI(battle, onBuy, signal) {
     get('toast').hidden = Boolean(battle.intro || battle.warning)
     get('back').hidden = !p.farming
     write(get('back'), 'Return to Stage ' + p.highest)
-    write(get('return'), 'Return to Stage ' + p.highest)
+    write(
+      get('return'),
+      unlocked && p.highest > p.stage
+        ? 'Continue Adventure'
+        : 'Return to Stage ' + p.highest,
+    )
     if (previousResult !== p.result) {
       previousResult = p.result
       result.hidden = !p.result
@@ -128,15 +135,21 @@ export function initUI(battle, onBuy, signal) {
     steps.forEach((dot, i) =>
       dot.classList.toggle('lit', i <= (p.stage - 1) % steps.length),
     )
-    bars.forEach((bar, i) => {
-      const f = battle.units[i]
-      write(bar.firstChild, i ? f.name : 'Hero')
-      width(bar.lastChild.firstChild, f.life / f.hp)
-      write(bar.lastChild.lastChild, f.life + ' / ' + f.hp)
-    })
     for (const { key, row, button } of rows) {
       write(row.querySelector('small'), 'Lv. ' + (p.ranks[key] + 1))
-      write(row.querySelector('b'), battle.units[0][key])
+      const current = battle.units[0][key]
+      if (row.dataset.stat !== String(current)) {
+        row.dataset.stat = current
+        write(
+          row.querySelector('b'),
+          current >= 1000000 ? current.toExponential(1) : current,
+        )
+        const gain = stats(p, key)[key] - current
+        write(
+          row.querySelector('em'),
+          '+' + (gain >= 100000 ? gain.toExponential(1) : gain),
+        )
+      }
       write(button.querySelector('b'), cost(p, key))
       if (button.disabled !== p.gold < cost(p, key))
         button.disabled = p.gold < cost(p, key)

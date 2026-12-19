@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 — Skill UI Fix, Rebirth System, and Dynamic Health Bars
+
+- Reserve three compact skill slots and a small Auto Skill toggle above Hero Upgrades. Version static asset URLs for the Pages deployment.
+- Attach names and smooth health indicators to animated fighters, with delayed damage trails.
+- Unlock Rebirth at Stage 50. Confirm to start a new run with an additive 10% ATK and Max HP bonus. Enemy ATK and HP increase by 6% per cycle. Farming remains free.
+- Save format 4 migrates previous saves without starting a new run. Existing clears count toward Rebirth. Track lifetime progress separately from campaign gold and resettable upgrades.
+- Derive the campaign limit from chapter data and unlock the next adventure when an expansion is available. No new stages in this release.
+
 ## 0.3 — Skills and Ultimate Update
 
 - Unlock Whirlwind Slash, Shadow Dash and Divine Blade at levels 2, 4 and 6. Dash provides brief invulnerability.

@@ -1,9 +1,25 @@
+import { lifetime, unlockExpansion } from './rebirth.mjs'
+import { creditGold } from './currency.mjs'
 import { skills, skillState } from './skills.mjs'
 import { fresh } from './progression.mjs'
 import { offline, stages, lastStage, chapters } from './data.mjs'
 const key = 'stickman-idle-rpg:player',
-  version = 3
+  version = 4
 const migrations = {
+  3(data) {
+    const p = data.player
+    return {
+      ...data,
+      version: 4,
+      player: {
+        ...p,
+        lifetime: p.lifetime ?? {
+          ...lifetime(p.completed),
+          bestCleared: Math.max(p.highest - 1, p.completed * stages.bossEvery),
+        },
+      },
+    }
+  },
   2(data) {
     return { ...data, version: 3, player: { ...data.player, ...skillState() } }
   },
@@ -54,6 +70,7 @@ export function load(now = Date.now()) {
     const { player: p, time } = data
     const values = [
       time,
+      p.lifetime.bestCleared,
       p.stage,
       p.level,
       p.highest,
@@ -64,6 +81,8 @@ export function load(now = Date.now()) {
     ]
     if (
       !values.every((n) => Number.isSafeInteger(n) && n >= 0) ||
+      typeof p.lifetime.rebirths !== 'string' ||
+      !/^(0|[1-9][0-9]*)$/.test(p.lifetime.rebirths) ||
       !p.stage ||
       p.stage > p.highest ||
       p.highest > lastStage ||
@@ -85,7 +104,9 @@ export function load(now = Date.now()) {
     )
       throw Error()
     const gold = earnings(time, now)
-    p.gold += gold
+    if (p.completed * stages.bossEvery > p.highest) throw Error()
+    unlockExpansion(p)
+    creditGold(p, gold)
     return { player: p, gold }
   } catch {
     return { player: fresh(), gold: 0, readOnly: true }
