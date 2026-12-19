@@ -1,4 +1,4 @@
-# Stickman Idle RPG v0.1
+# Stickman Idle RPG v0.2 · Combat and Progression Update
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is drawn locally. No installation, build step, account or external assets are required.
@@ -19,12 +19,20 @@ Hold the phone upright. On desktop the game stays in a centered portrait panel.
 
 The swordsman fights automatically. Spend gold on Attack, Max HP and Defense.
 Each victory awards gold and EXP. Leveling improves all three stats.
-Each new fight starts at full health. Every tenth stage has a boss worth triple rewards.
-Losing sends you back one stage, with a floor of Stage 1. Try spreading early
-purchases across all three upgrades before facing the first boss.
+Each fight starts at full health. Every tenth stage ends a chapter. A boss
+warns you before every third hit. Spend gold during combat or after defeat.
+
+- **Chapter Cleared** shows the total rewards, including any first-clear bonus.
+  Next Chapter starts the next stage. Continue Farming repeats the cleared boss.
+- **Defeated** pauses play. Retry the same fight, upgrade while paused, or farm
+  the previous stage. Stage 1 has no earlier stage to farm.
+- **Farming** repeats one stage until you tap Return to resume at the highest
+  unlocked stage. At Stage 50 you can keep farming or replay the final boss.
+
+See [the changelog](CHANGELOG.md) for chapters and save migration details.
 
 Progress saves locally after each round and purchase, every ten seconds during
-play and when leaving. Reloading starts the saved stage again. Hidden tabs
+play and when leaving. Reloading restores a pending decision or restarts the saved fight. Hidden tabs
 stop combat and drawing. Returning awards 2 gold per full minute away, up to
 480 gold for four hours. Use one tab for each save. Clearing site data removes
 progress. If storage is blocked or the save version is unsupported, the game
@@ -46,7 +54,7 @@ can run without saving.
 ## Check
 
 Run `node --test` with Node.js 20 or newer. No packages are needed.
-Tests cover automatic combat, defeat, progression through the first boss,
+Tests cover automatic combat, defeat, progression through all five chapters,
 purchases, save round trips, invalid saves and the offline cap.
 
 For browser checks, test portrait sizes starting at 320 × 568, then rotate a

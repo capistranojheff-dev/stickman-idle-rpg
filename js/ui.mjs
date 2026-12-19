@@ -1,4 +1,4 @@
-import { upgrades, stages } from './data.mjs'
+import { chapterAt, lastStage, upgrades, stages } from './data.mjs'
 import { cost, required } from './progression.mjs'
 const icons = {
   attack:
@@ -43,14 +43,87 @@ export function initUI(battle, onBuy, signal) {
     button.addEventListener('click', () => onBuy(key), { signal })
     return { key, row, button }
   })
+  const result = get('result')
+  get('upgrade').addEventListener(
+    'click',
+    () => {
+      result.classList.add('compact')
+      document.querySelector('#rows button:enabled')?.focus()
+    },
+    { signal },
+  )
+  get('back').addEventListener('click', () => battle.choose('return'), {
+    signal,
+  })
+  let previousResult
   return () => {
+    const chapter = chapterAt(p.stage)
+    const boss = battle.units[1].boss
+    bars[1].classList.toggle('boss', boss)
+    write(get('chapter'), chapter.name)
+    write(
+      get('alert'),
+      battle.intro
+        ? chapter.lord + ' approaches'
+        : battle.warning
+          ? '⚠ Heavy strike incoming'
+          : '',
+    )
+    get('alert').classList.toggle('danger', battle.warning)
+    get('return').hidden = !p.farming || Boolean(p.result)
+    get('return').disabled = battle.units.some((unit) => !unit.life)
+    get('toast').hidden = Boolean(battle.intro || battle.warning)
+    get('back').hidden = !p.farming
+    write(get('back'), 'Return to Stage ' + p.highest)
+    write(get('return'), 'Return to Stage ' + p.highest)
+    if (previousResult !== p.result) {
+      previousResult = p.result
+      result.hidden = !p.result
+      result.classList.remove('compact')
+      if (p.result) {
+        const clear = p.result.kind === 'clear',
+          final = p.stage === lastStage
+        result.classList.toggle('lost', !clear)
+        write(get('badge'), clear ? '♛' : '⚔')
+        write(
+          get('outcome'),
+          clear
+            ? final
+              ? 'Campaign Complete'
+              : 'Chapter Cleared'
+            : 'Defeated',
+        )
+        write(get('location'), chapter.name + ' · Stage ' + p.stage)
+        write(
+          get('reward'),
+          clear
+            ? '+' + p.result.gold + ' Gold   ·   +' + p.result.exp + ' EXP'
+            : 'Your progress is safe',
+        )
+        const bonus = p.result.bonus
+        write(
+          get('bonus'),
+          bonus
+            ? 'Includes first clear +' +
+                bonus +
+                ' Gold · +' +
+                bonus / 2 +
+                ' EXP'
+            : '',
+        )
+        get('next').hidden = !clear || final
+        get('retry').hidden = get('upgrade').hidden = clear
+        get('farm').disabled = !clear && p.stage === 1
+        write(get('farm'), clear ? 'Continue Farming' : 'Farm Previous Stage')
+      }
+    }
     write(get('level'), 'Lv. ' + p.level)
     write(get('exp'), p.exp + ' / ' + required(p) + ' EXP')
     width(get('xp'), p.exp / required(p))
     write(get('gold'), p.gold.toLocaleString('en-US'))
     write(
       get('stage'),
-      (battle.units[1].boss ? 'Boss Stage ' : 'Stage ') + p.stage,
+      (p.farming ? 'Farming · ' : boss ? 'Boss Stage ' : 'Stage ') + p.stage,
     )
     steps.forEach((dot, i) =>
       dot.classList.toggle('lit', i <= (p.stage - 1) % steps.length),

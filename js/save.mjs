@@ -1,8 +1,29 @@
 import { fresh } from './progression.mjs'
-import { offline } from './data.mjs'
+import { offline, stages, lastStage, chapters } from './data.mjs'
 const key = 'stickman-idle-rpg:player',
-  version = 1
-const migrations = {}
+  version = 2
+const migrations = {
+  1(data) {
+    const p = data.player
+    const stage = Math.min(p.stage, lastStage)
+    return {
+      ...data,
+      version: 2,
+      player: {
+        result: null,
+        ...p,
+        stage,
+        highest: stage,
+        completed: Math.min(
+          chapters.length,
+          Math.floor((p.stage - 1) / stages.bossEvery),
+        ),
+        farming: p.stage > lastStage,
+        legacyStage: p.stage,
+      },
+    }
+  },
+}
 export function save(player, time = Date.now()) {
   try {
     localStorage.setItem(key, JSON.stringify({ version, time, player }))
@@ -31,6 +52,8 @@ export function load(now = Date.now()) {
       time,
       p.stage,
       p.level,
+      p.highest,
+      p.completed,
       p.exp,
       p.gold,
       ...Object.keys(fresh().ranks).map((k) => p.ranks[k]),
@@ -38,6 +61,15 @@ export function load(now = Date.now()) {
     if (
       !values.every((n) => Number.isSafeInteger(n) && n >= 0) ||
       !p.stage ||
+      p.stage > p.highest ||
+      p.highest > lastStage ||
+      p.completed > chapters.length ||
+      typeof p.farming !== 'boolean' ||
+      (p.result !== null && !['defeat', 'clear'].includes(p.result.kind)) ||
+      (p.result?.kind === 'clear' &&
+        ![p.result.gold, p.result.exp, p.result.bonus].every(
+          Number.isSafeInteger,
+        )) ||
       !p.level
     )
       throw Error()
