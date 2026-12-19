@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <meta name="theme-color" content="#111529" />
+  <title>Stickman Idle RPG</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:," />
+  <main>
+    <header>
+      <svg class="portrait" viewBox="0 0 64 64" aria-label="Swordsman">
+        <circle
+          cx="32"
+          cy="32"
+          r="30"
+          fill="#ffbf72"
+          stroke="#ffe198"
+          stroke-width="2"
+        />
+        <path fill="#f28a52" d="M4 38L48 8 10 49 60 22A30 30 0 0 1 4 38" />
+        <path fill="#101020" d="M16 56Q27 31 48 57Q33 67 16 56" />
+        <circle cx="34" cy="28" r="16" fill="#101020" />
+        <path fill="#fffbe0" d="M32 27l9 3-4 3zM48 27l-5 3 3 3z" />
+        <path fill="#c82339" d="M23 41L2 30 7 40 2 44 23 46 12 55 35 47" />
+        <path fill="#ff4b36" d="M20 38Q34 46 46 39L44 47 24 49Z" />
+      </svg>
+      <div class="info">
+        <div class="line">
+          <strong id="level"></strong><small id="exp"></small>
+        </div>
+        <div class="track"><div id="xp"></div></div>
+      </div>
+      <div class="wallet"><i></i><b id="gold"></b></div>
+    </header>
+    <section>
+      <canvas aria-label="Automatic sword battle"></canvas>
+      <div class="stage">
+        <strong id="stage"></strong>
+        <div id="steps"></div>
+      </div>
+      <div class="bars"></div>
+      <div id="toast" role="status"></div>
+    </section>
+    <footer>
+      <h2>Hero Upgrades</h2>
+      <div id="rows"></div>
+    </footer>
+  </main>
+  <aside>Rotate your device to portrait to play.</aside>
+  <script type="module" src="js/main.mjs"></script>
+</html>
