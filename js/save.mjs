@@ -1,8 +1,12 @@
+import { skills, skillState } from './skills.mjs'
 import { fresh } from './progression.mjs'
 import { offline, stages, lastStage, chapters } from './data.mjs'
 const key = 'stickman-idle-rpg:player',
-  version = 2
+  version = 3
 const migrations = {
+  2(data) {
+    return { ...data, version: 3, player: { ...data.player, ...skillState() } }
+  },
   1(data) {
     const p = data.player
     const stage = Math.min(p.stage, lastStage)
@@ -64,6 +68,13 @@ export function load(now = Date.now()) {
       p.stage > p.highest ||
       p.highest > lastStage ||
       p.completed > chapters.length ||
+      typeof p.auto !== 'boolean' ||
+      skills.some(
+        ({ id, cooldown }) =>
+          !Number.isFinite(p.cooldowns[id]) ||
+          p.cooldowns[id] < 0 ||
+          p.cooldowns[id] > cooldown,
+      ) ||
       typeof p.farming !== 'boolean' ||
       (p.result !== null && !['defeat', 'clear'].includes(p.result.kind)) ||
       (p.result?.kind === 'clear' &&

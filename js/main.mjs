@@ -1,3 +1,4 @@
+import { initSkillBar } from './skillbar.mjs'
 import { Battle } from './combat.mjs'
 import { Renderer } from './render.mjs'
 import { initUI } from './ui.mjs'
@@ -25,6 +26,7 @@ function persist() {
 }
 const battle = new Battle(state.player, (type, data) => {
   if (type !== 'status') view.event(type, data)
+  if (data.skill) persist()
   if (type === 'round') {
     const r = data.reward
     toast.textContent = ''
@@ -36,6 +38,7 @@ const battle = new Battle(state.player, (type, data) => {
   }
   if (type !== 'death') update()
 })
+const updateSkills = initSkillBar(battle, persist, signal)
 const update = initUI(
   battle,
   (key) => {
@@ -59,6 +62,7 @@ function loop(now) {
   sinceSave += dt
   if (messageTime > 0 && (messageTime -= dt) <= 0) toast.textContent = ''
   battle.tick(dt)
+  updateSkills()
   if (!battle.player.result) view.draw(battle, elapsed, dt)
   if (sinceSave >= 10) persist()
 }
@@ -79,6 +83,7 @@ function resume() {
   }
   if (gold) message('Welcome back! +' + gold + ' Gold')
   view.resize(battle)
+  updateSkills()
   persist()
   update()
   last = performance.now()

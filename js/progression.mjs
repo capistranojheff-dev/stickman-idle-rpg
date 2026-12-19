@@ -1,3 +1,4 @@
+import { skillState } from './skills.mjs'
 import {
   chapterAt,
   lastStage,
@@ -8,6 +9,7 @@ import {
   boss,
 } from './data.mjs'
 export const fresh = () => ({
+  ...skillState(),
   stage: 1,
   highest: 1,
   completed: 0,

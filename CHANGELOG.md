@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3 — Skills and Ultimate Update
+
+- Unlock Whirlwind Slash, Shadow Dash and Divine Blade at levels 2, 4 and 6. Dash provides brief invulnerability.
+- Tap to cast or enable Auto Skill. The skill bar shows level requirements, queued casts and remaining cooldowns.
+- Reuse the existing Canvas loop for spinning, dash and ultimate effects. Skills and basic attacks share one hero action at a time.
+- Save format 3 upgrades formats 1 and 2 on the same storage key. Auto Skill defaults to off. Cooldowns persist through retries, farming, chapter transitions and reloads. They pause outside active combat.
+
 ## 0.2 — Combat and Progression Update
 
 | Stages | Chapter | Boss |
