@@ -1,7 +1,15 @@
-# Stickman Idle RPG v0.4.1 · Boss Loot and Farming Balance
+# Stickman Idle RPG v0.5 · Fantasy Cartoon Visual Overhaul
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
-All artwork is drawn locally. No installation, build step, account or external assets are required.
+All artwork is bundled locally. No installation, build step, account or external assets are required.
+
+## Forest prototype
+
+The new artwork covers the Forgotten Forest battlefield, swordsman, Shade and Stage 10 Thorn King. Wraith, Sentinel and later chapters keep their classic artwork pending review. The portrait layout takes its direction from the second concept. No new economies or game modes are included.
+
+Tap the gear beside your gold to choose Low (reduced effects and resolution), Medium (default) or High (up to 60 FPS). **Use classic artwork** restores the original battle art. Players who already enabled reduced effects start on Low. Settings are optional fields in save version 7.
+
+The forest uses three compressed WebP files. The static background is cached at the battlefield resolution. The two sprite sheets supply modular body parts, weapons, and gear. The same animation phases drive both rendering styles. No separate animation loop or sprite library is required.
 
 ## Run
 
@@ -31,7 +39,7 @@ warns you before every third hit. Spend gold during combat or after defeat.
 
 Boss entrances last 2.5 seconds. Wait for FIGHT to finish before attacking.
 The Frost Giant can slow basic attacks for two seconds and the Ash Tyrant
-can inflict two burn ticks. Tap **FX: Full** in the footer to reduce effects.
+can inflict two burn ticks. Select Low in Graphics to reduce effects.
 The setting persists across reloads and Rebirth.
 
 ## Equipment and inventory
@@ -135,12 +143,12 @@ can run without saving.
 - `js/combat.mjs` resolves timed attacks and emits events.
 - `js/progression.mjs` handles purchases, leveling, rewards and stage changes.
 - `js/render.mjs` animates fighters and effects. `js/landscape.mjs` caches scenery.
-  Replace these two modules to change the battlefield art without changing combat.
+  The prototype uses `js/cartoon.mjs` for layered forest characters and equipment. Keep sprite source rectangles aligned with the sheets in `assets/`.
 - `js/ui.mjs` connects the HUD and upgrade controls to game state.
 - `js/save.mjs` validates versioned localStorage data under `stickman-idle-rpg:player`.
   When changing the schema, increment the version and add a migration for the previous version.
 - `js/main.mjs` owns the single animation loop, saves and page lifecycle.
-  Rendering targets about 30 FPS with a 1.75 pixel ratio ceiling and at most 28 active effects.
+  Low and Medium target 30 FPS. High targets 60 FPS. The canvas pixel ratio is capped at 1.15 on Low and 1.75 otherwise.
 
 ## Check
 

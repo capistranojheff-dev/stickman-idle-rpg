@@ -3,6 +3,7 @@ import { definition } from './loot.mjs'
 import { slots, capacity } from './items.mjs'
 import { manage, equipped } from './equipment.mjs'
 import { breakdown } from './progression.mjs'
+import { forestArt } from './cartoon.mjs'
 import { Renderer } from './render.mjs'
 
 const tabs = {
@@ -38,7 +39,7 @@ export function initScreens(battle, update, persist, signal) {
   function cell(item) {
     if (!item) return '<div class="cell vacant"></div>'
     const d = definition(item.type)
-    return `<button class="cell" data-id="${item.id}" style="--rarity:${color(d)}" aria-label="${d.name}, ${d.rarity}${item.worn ? ', equipped' : ''}">${icon(d)}<span>${value(d)}</span>${item.locked ? '<i class="padlock" aria-label="Locked"></i>' : ''}${item.worn ? '<b>✓</b>' : ''}</button>`
+    return `<button class="cell" data-slot="${d.stage ? '' : d.slot}" data-rarity="${d.rarity}" data-id="${item.id}" style="--rarity:${color(d)}" aria-label="${d.name}, ${d.rarity}${item.worn ? ', equipped' : ''}">${icon(d)}<span>${value(d)}</span>${item.locked ? '<i class="padlock" aria-label="Locked"></i>' : ''}${item.worn ? '<b>✓</b>' : ''}</button>`
   }
   function renderBag() {
     const used = p.bag.cells.filter(Boolean).length
@@ -73,6 +74,24 @@ export function initScreens(battle, update, persist, signal) {
     portrait.c.setTransform(1.3, 0, 0, 1.6, -27, -324)
     portrait.setWeapon(p.bag)
     portrait.fighter(0, 0, false)
+    if (document.body.classList.contains('cartoon'))
+      forestArt()
+        .then(([atlas, , materials]) => {
+          if (!portrait.canvas.isConnected) return
+          portrait.atlas = atlas
+          portrait.materials = materials
+          portrait.age = 1
+          const c = portrait.c
+          c.resetTransform()
+          const glow = c.createRadialGradient(120, 210, 5, 120, 210, 160)
+          glow.addColorStop(0, '#6d41ae')
+          glow.addColorStop(1, '#111732')
+          c.fillStyle = glow
+          c.fillRect(0, 0, 240, 320)
+          c.setTransform(1.32, 0, 0, 1.68, -37, -321)
+          portrait.fighter(0, 0, false)
+        })
+        .catch(() => {})
     drawStats()
   }
   function show(name) {

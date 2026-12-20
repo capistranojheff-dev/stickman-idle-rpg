@@ -1181,3 +1181,249 @@ td:last-child {
 #cycles {
   max-width: 39%;
 }
+/* Forest prototype */
+header {
+  padding-inline: 2cqw;
+  gap: 2cqw;
+  background: linear-gradient(#193254, #081128);
+}
+#effects {
+  width: 10cqw;
+  padding: 0;
+  font-size: min(7cqw, 4.5cqh);
+  height: 100%;
+  color: #f5d69c;
+}
+.cartoon .portrait {
+  visibility: hidden;
+}
+.cartoon header {
+  position: relative;
+}
+.cartoon header:before {
+  content: '';
+  position: absolute;
+  width: min(14cqw, 7.6cqh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #502644 url('assets/actors.webp') 0 0/300% 300%;
+  box-shadow:
+    0 0 0 2px #ffda75,
+    0 2px 5px black;
+}
+.cartoon .stage {
+  top: 0;
+  padding-top: 1.5%;
+  background: linear-gradient(#05153299, transparent);
+  text-shadow:
+    0 2px 2px #040c21,
+    0 0 6px #040c21;
+}
+.cartoon #chapter {
+  display: inline-block;
+  border: 1px solid #ffda82;
+  background: linear-gradient(#20395a, #10152e);
+  padding: 1px 5cqw;
+  border-radius: 18px;
+  color: #ffe5a8;
+}
+.cartoon #stage {
+  display: block;
+}
+.cartoon section:after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 12%;
+  pointer-events: none;
+  background: linear-gradient(transparent, #07152c);
+  z-index: 0;
+}
+#odds,
+#return,
+#alert {
+  z-index: 1;
+}
+#skills {
+  gap: 1.6cqw;
+  background: linear-gradient(#07152c, #101933);
+  border-top: 0;
+  padding: 4px 3%;
+}
+#skills button:not(#auto) {
+  border-radius: 14px;
+  background: radial-gradient(ellipse at top, #334875, #0b142c);
+  border: 1px solid #988460;
+}
+#skills svg {
+  width: auto;
+  aspect-ratio: 1;
+  max-height: 43px;
+  border-radius: 50%;
+  padding: 3px;
+  fill: #fff7b7;
+  box-shadow:
+    0 0 0 1.5px #ffda85,
+    0 0 9px #ff9c37;
+  background: radial-gradient(#ffb739, #b72c08 57%, #3e0e29);
+}
+#skills #dash svg {
+  box-shadow:
+    0 0 0 1px #87faff,
+    0 0 10px #3279ff;
+  fill: #bffaff;
+  background: radial-gradient(#039bff, #052791);
+}
+#skills #blade svg {
+  background: conic-gradient(#772312, #ffae22, #692113, #ffb329, #772312);
+}
+#skills button.locked svg {
+  opacity: 0.7;
+  box-shadow: 0 0 0 1px #8e90b2;
+}
+#skills small {
+  top: 21%;
+  right: 4%;
+  color: white;
+  text-shadow: 0 1px 3px black;
+}
+#skills b:not(:empty) {
+  padding-top: 10%;
+  font-size: clamp(16px, 4.8cqw, 24px);
+  text-shadow:
+    0 1px 4px #000,
+    0 0 4px #000;
+}
+#skills #auto {
+  border-radius: 22px;
+}
+footer,
+#panel {
+  background: radial-gradient(ellipse at top, #18355a, #071025 85%);
+  border-top: 1px solid #e0b362;
+}
+.row {
+  background: linear-gradient(108deg, #20375a, #10223f);
+  border-color: #496080;
+}
+nav {
+  background: #080f21;
+  border-top: 1px solid #c39555;
+}
+nav button[aria-pressed='true'] {
+  background: linear-gradient(#aa5c12, #351b18);
+  box-shadow:
+    inset 0 0 0 1px #ffd373,
+    inset 0 6px 12px #ffb32666;
+  color: #fff1bd;
+}
+nav svg {
+  color: #ffd681;
+  filter: drop-shadow(0 2px 1px #090914);
+}
+#panel .cell:not(.vacant),
+#panel .worn[data-id],
+.emblem {
+  background: radial-gradient(
+    ellipse at bottom,
+    color-mix(in srgb, var(--rarity) 33%, #0e1022),
+    #0d1127 75%
+  );
+  box-shadow:
+    inset 0 0 9px color-mix(in srgb, var(--rarity) 25%, transparent),
+    0 0 5px color-mix(in srgb, var(--rarity) 35%, transparent);
+}
+#panel .cell:not(.vacant) svg {
+  width: 62%;
+  height: 62%;
+  filter: drop-shadow(0 2px 2px #0009);
+}
+#graphics {
+  color: #fff0cb;
+  border: 1px solid #f3c875;
+  background: linear-gradient(#1e3559, #080e21);
+  width: min(90vw, 380px);
+  border-radius: 18px;
+}
+#graphics label,
+#graphics select {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: inherit;
+}
+#graphics select {
+  background: #0e1930;
+  color: white;
+  border-radius: 8px;
+  padding: 0 12px;
+}
+#graphics input {
+  width: 22px;
+  height: 22px;
+}
+#graphics button {
+  width: 100%;
+  height: 48px;
+}
+.cartoon [data-slot='Weapon'],
+.cartoon nav [data-tab='Battle'] {
+  --pos: 100% 50%;
+}
+.cartoon [data-slot='Helmet'],
+.cartoon nav [data-tab='Hero'] {
+  --pos: 0 0;
+}
+.cartoon [data-slot='Boots'] {
+  --pos: 100% 0;
+}
+.cartoon [data-slot='Armor'] {
+  --pos: 50% 0;
+}
+.cartoon [data-slot='Ring'] {
+  --pos: 0 100%;
+}
+.cartoon [data-slot='Necklace'] {
+  --pos: 50% 100%;
+}
+.cartoon nav [data-tab='Bag'] {
+  --pos: 100% 100%;
+}
+.cartoon #panel .cell[data-slot]:not([data-slot='']) svg,
+.cartoon nav button:nth-child(-n + 3) svg {
+  display: none;
+}
+.cartoon #panel .cell[data-slot]:not([data-slot='']):before,
+.cartoon nav button:nth-child(-n + 3):before {
+  content: '';
+  width: 62%;
+  aspect-ratio: 1;
+  background: url(assets/gear.webp) var(--pos) / 300% 300% no-repeat;
+}
+.cartoon nav button:nth-child(-n + 3):before {
+  width: min(7cqw, 3.6cqh);
+}
+.cartoon #panel [data-slot='Weapon'][data-rarity='Mythical']:before {
+  filter: hue-rotate(-58deg) saturate(2);
+}
+.cartoon #panel [data-slot='Armor'][data-rarity='Uncommon']:before {
+  filter: hue-rotate(80deg);
+}
+@media (max-height: 540px) {
+  .row button {
+    box-shadow: inset 0 -2px #bd6c14;
+  }
+  #release {
+    padding-block: 1px;
+  }
+  footer h2 {
+    height: 20px;
+  }
+  .cartoon .stage {
+    padding-top: 0;
+  }
+  .cartoon #steps {
+    transform: scale(0.7);
+  }
+}

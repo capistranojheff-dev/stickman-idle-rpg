@@ -16,6 +16,7 @@ let pausedAt = null
 let messageTime = 0,
   elapsed = 0,
   last = 0,
+  nextDraw = 0,
   frame = 0,
   sinceSave = 0,
   active = false
@@ -54,17 +55,30 @@ const battle = new Battle(state.player, (type, data) => {
   if (type !== 'death') update()
 })
 const effects = document.getElementById('effects')
-function showEffects() {
-  effects.textContent = state.player.reduced ? 'FX: Low' : 'FX: Full'
-  effects.setAttribute('aria-pressed', String(state.player.reduced))
+const graphics = document.getElementById('graphics')
+const quality = document.getElementById('quality')
+const classic = document.getElementById('classic')
+const player = state.player
+quality.value = player.reduced
+  ? 'Low'
+  : player.graphics === 'High'
+    ? 'High'
+    : 'Medium'
+classic.checked = !!player.classic
+function labelGraphics() {
+  effects.title = 'Graphics: ' + quality.value
 }
-showEffects()
-effects.addEventListener(
-  'click',
+labelGraphics()
+effects.addEventListener('click', () => graphics.showModal(), { signal })
+graphics.addEventListener(
+  'close',
   () => {
-    state.player.reduced = !state.player.reduced
-    showEffects()
+    player.graphics = quality.value
+    player.reduced = quality.value === 'Low'
+    player.classic = classic.checked
+    labelGraphics()
     persist()
+    view.resize(battle)
   },
   { signal },
 )
@@ -115,13 +129,15 @@ confirmation.addEventListener(
 )
 function loop(now) {
   frame = requestAnimationFrame(loop)
-  if (now - last < 32) return
+  if (now + 1 < nextDraw) return
+  const budget = 1000 / (player.graphics === 'High' ? 60 : 30)
+  nextDraw = Math.max(now + budget * 0.5, nextDraw + budget)
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
   elapsed += dt
   sinceSave += dt
   if (messageTime > 0 && (messageTime -= dt) <= 0) toast.textContent = ''
-  if (confirmation.open) return
+  if (confirmation.open || graphics.open) return
   battle.tick(dt)
   updateSkills()
   if (!drop.revealed && (!battle.player.result || battle.player.chest)) {
@@ -151,6 +167,7 @@ function resume() {
   persist()
   update()
   last = performance.now()
+  nextDraw = last + 1000 / (player.graphics === 'High' ? 60 : 30)
   frame = requestAnimationFrame(loop)
 }
 window.addEventListener(
