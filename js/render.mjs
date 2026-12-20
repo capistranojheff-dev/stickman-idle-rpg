@@ -1,4 +1,14 @@
 import {
+  ease,
+  limitReach,
+  contact,
+  approachTime,
+  travelTime,
+  recovery,
+  attackPhase,
+  lunge,
+} from './motion.mjs'
+import {
   chapterArt,
   puppet,
   releaseArt,
@@ -6,7 +16,7 @@ import {
   opponentSprite,
 } from './cartoon.mjs'
 import { cinematic } from './cinematics.mjs'
-import { sword } from './art.mjs'
+import { color, sword } from './art.mjs'
 import { equipped } from './equipment.mjs'
 import { definition } from './loot.mjs'
 import { healthBar, drawHealth } from './health.mjs'
@@ -74,9 +84,18 @@ export class Renderer {
     this.draw(battle, 0, 0)
   }
   reset() {
+    this.contacts = 0
+    this.pan = 0
+    this.guard = 0
+    this.stride = 0
+    this.travel = 0
+    this.approach = 0
+    this.victory = 0
     this.impact = 0
     this.skill = null
     this.bars = [healthBar(), healthBar()]
+    this.phase = [0, 0]
+    this.distance = [0, 0]
     this.swing = [0, 0]
     this.hit = [0, 0]
     this.dead = -1
@@ -97,17 +116,24 @@ export class Renderer {
     }
     if (i && !burn) this.impact = 1
     if (!i && !skill) this.skill = null
-    if (!skill && !burn) this.swing[i] = i ? 0.32 : 0.22
+    // Start recovery on the exact frame combat reports contact.
+    if (!burn)
+      this.swing[i] = skill ? skill.duration * (1 - contact) : recovery[i]
+    if (!burn) this.contacts |= 1 << i
     this.hit[1 - i] = 0.28
     const x = this.bars[1 - i].x || (i ? 115 : 285)
     this.effects.push({
       x,
       y: 266,
       t: 0,
+      critical,
       damage: critical ? damage + '!' : damage,
       color: critical ? '#ffce39' : i ? '#ff907c' : (skill?.color ?? '#fff6bb'),
     })
-    if (this.reduced) return
+    if (this.reduced) {
+      if (this.effects.length > 28) this.effects.shift()
+      return
+    }
     for (let j = 0; j < 6; j++)
       this.effects.push({
         x,
@@ -131,16 +157,67 @@ export class Renderer {
     this.warning = warning
     const c = this.c
     c.setTransform(1, 0, 0, 1, 0, 0)
-    c.drawImage(this.bg, 0, 0)
-    c.scale(this.canvas.width / 400, this.canvas.height / 440)
     this.age += dt
+    this.boss = units[1].boss
+    this.walking = battle.walking
+    this.approach = battle.arrival
+    this.guard = ease((battle.arrival - approachTime) / 0.24)
+    this.victory =
+      this.dead === 1 && this.boss ? ease((this.age - 0.2) / 0.44) : 0
+    this.travel =
+      this.dead === 1 && !this.boss
+        ? ease((this.age - 0.34) / (travelTime - 0.34))
+        : 0
+    // Pan the cached landscape while walking; ease the camera back on arrival.
+    this.pan =
+      this.travel || (this.walking ? ease(this.approach / approachTime) : 0)
+    const pan = this.pan
+    if (pan && !this.reduced) {
+      const shift = Math.round(this.bg.width * 0.043 * pan)
+      c.drawImage(this.bg, -shift, 0, this.bg.width + shift, this.bg.height)
+    } else c.drawImage(this.bg, 0, 0)
+    c.scale(this.canvas.width / 400, this.canvas.height / 440)
+
+    const aspect = (this.canvas.height * 400) / (this.canvas.width * 440)
     for (let i = 0; i < 2; i++) {
-      this.swing[i] = Math.max(0, this.swing[i] - dt)
+      if (!(this.contacts & (1 << i))) {
+        this.swing[i] =
+          !i && battle.casting && !battle.delay
+            ? battle.busy
+            : Math.max(0, this.swing[i] - dt)
+      }
       this.hit[i] = Math.max(0, this.hit[i] - dt)
+      const skill = !i && this.swing[i] > 0 ? this.skill : null
+      const wind = units[i].boss ? this.pattern.wind : i ? 0.24 : 0.16
+      this.phase[i] = attackPhase(
+        skill,
+        this.swing[i],
+        this.dead >= 0 ? Infinity : units[i].cooldown,
+        wind,
+        i,
+      )
+      const reach =
+        skill?.id === 'dash'
+          ? 165
+          : skill?.id === 'spin'
+            ? 118
+            : skill?.id === 'blade'
+              ? 62
+              : units[i].boss
+                ? this.pattern.reach
+                : i
+                  ? 111
+                  : 94
+      this.distance[i] =
+        lunge(this.phase[i]) * (reach + Math.max(0, 0.84 - aspect) * 95)
+    }
+    limitReach(this.distance, aspect, this.boss)
+    for (let i = 0; i < 2; i++) {
       if (i && battle.player.chest && (this.dead !== 1 || this.age > 0.64))
         continue
-      this.fighter(i, time, units[i].boss, units[i].cooldown)
+      this.fighter(i, time, units[i].boss)
     }
+    this.contacts = 0
     for (let j = this.effects.length - 1; j >= 0; j--) {
       const e = this.effects[j]
       e.t += dt
@@ -150,12 +227,16 @@ export class Renderer {
       }
       if (e.damage) {
         c.globalAlpha = Math.min(1, (0.76 - e.t) * 5)
-        c.font = '900 21px system-ui'
+        c.font = e.critical ? '1000 26px system-ui' : '900 21px system-ui'
         c.textAlign = 'center'
-        c.strokeStyle = '#341931'
+        c.strokeStyle = e.critical ? '#703007' : '#341931'
         c.lineWidth = 4
         c.fillStyle = e.color
-        const y = e.y + 23 - e.t * 48
+        const y =
+          e.y +
+          23 -
+          e.t * 48 -
+          (e.critical ? 14 * Math.sin(Math.min(1, e.t / 0.46) * Math.PI) : 0)
         c.strokeText('-' + e.damage, e.x, y)
         c.fillText('-' + e.damage, e.x, y)
         c.globalAlpha = 1
@@ -164,47 +245,40 @@ export class Renderer {
         c.fillRect(e.x + e.t * e.dx, e.y + e.t * e.dy + 290 * e.t * e.t, 4, 3)
       }
     }
+    this.bars[1].fallen = this.dead === 1 && this.age > 0.48
     if (!battle.player.chest) drawHealth(c, this.bars, units, dt)
   }
-  fighter(i, time, boss, cooldown = Infinity) {
+  fighter(i, time, boss) {
     const c = this.c,
       ink = i ? '#22142e' : '#0a0a15',
       accent = i ? this.chapter.accent : '#ff4030'
     const skill = !i && this.swing[i] > 0 ? this.skill : null
-    const wind = boss ? this.pattern.wind : i ? 0.24 : 0.16
-    const recovery = i ? 0.32 : 0.22
-    const phase = skill
-      ? 1 - this.swing[i] / skill.duration
-      : this.swing[i]
-        ? 1 - (0.6 * this.swing[i]) / recovery
-        : 0.4 * Math.max(0, 1 - cooldown / wind)
-    const prep = phase < 0.4 ? Math.sin((Math.PI * phase) / 0.4) : 0
+    const phase = this.phase[i]
+    const prep = phase < contact ? Math.sin((Math.PI * phase) / contact) : 0
     const dash = skill?.id === 'dash',
       spin = skill?.id === 'spin',
       blade = skill?.id === 'blade'
-    const thrust =
-      phase < 0.4
-        ? Math.pow(phase / 0.4, 3)
-        : Math.cos(((phase - 0.4) * Math.PI) / 0.6) * 0.5 + 0.5
-    const fall =
-      i === this.dead ? Math.min(1, Math.max(0, this.age - 0.12) * 2) : 0
+    const thrust = lunge(phase)
+    const fall = i === this.dead ? ease((this.age - 0.08) / 0.54) : 0
     const bob = Math.sin(time * 4 + i * 2) * 2
-    const reach = dash
-      ? 165
-      : spin
-        ? 118
-        : blade
-          ? 62
-          : boss
-            ? this.pattern.reach
-            : 87
-    const walk =
-      this.atlas && this.dead < 0 && !this.intro
-        ? Math.max(0, 1 - this.age * 2.5) * 22
-        : 0
+    const remaining = this.boss ? Math.max(0, this.intro - 0.55) : this.approach
+    const approach = ease(remaining / (this.boss ? 1.25 : approachTime))
+    const distance = i ? (this.boss ? 0 : 42) : this.walking ? 0 : 32
+    const walking = !i && this.travel ? Math.sin(Math.PI * this.travel) : 0
+    const advance = !i ? (this.pan || 0) * 17 : 0
+    this.stride = Math.max(
+      walking,
+      distance ? 4 * approach * (1 - approach) : 0,
+    )
+    const recoil = Math.sin(Math.PI * ease(this.hit[i] / 0.28))
     const x =
-      (i ? 296 + walk : 104 - walk) +
-      (i ? -1 : 1) * (thrust * reach - prep * 8 - this.hit[i] * 53)
+      (i ? 296 : 104) +
+      (i ? -1 : 1) *
+        (this.distance[i] -
+          prep * 8 -
+          recoil * 15 -
+          approach * distance +
+          advance)
     c.save()
     if (this.atlas && !this.reduced && skill) {
       c.save()
@@ -230,6 +304,17 @@ export class Renderer {
         c.fillRect(84 + n * 8, 286 + n * 12, Math.max(0, x - 84 - n * 8), 3)
       }
     }
+    if (blade && !this.reduced && phase >= contact) {
+      c.save()
+      c.translate(290, 295)
+      c.globalAlpha = thrust
+      c.fillStyle = '#fff7b1'
+      for (let j = 0; j < 8; j++) {
+        c.rotate(Math.PI / 4)
+        c.fillRect(9 + 44 * (1 - thrust), -1.5, thrust * 23, 3)
+      }
+      c.restore()
+    }
     if (blade) {
       c.strokeStyle = '#ffed94'
       c.globalAlpha = 1 - phase
@@ -248,8 +333,8 @@ export class Renderer {
     c.beginPath()
     c.ellipse(0, 1, 34, 5, 0, 0, 7)
     c.fill()
-    c.globalAlpha = 1 - fall * 0.87
-    c.rotate(-fall * 1.48 - this.hit[i] * (this.atlas ? 0.93 : 0.66))
+    c.globalAlpha = 1 - fall * (boss ? 0.87 : 1)
+    c.rotate(-fall * 1.48 - recoil * 0.23)
     if (boss) {
       cinematic(
         c,
@@ -464,7 +549,13 @@ export class Renderer {
     }
     if (blade) c.scale(1 + thrust * 1.5, 1 + thrust * 1.5)
     if (thrust > 0.36) {
-      c.fillStyle = i ? accent + 'a8' : skill ? skill.color + 'aa' : '#fff5aea8'
+      c.fillStyle = i
+        ? accent + 'a8'
+        : this.weapon
+          ? color(this.weapon) + 'bb'
+          : skill
+            ? skill.color + 'aa'
+            : '#fff5aea8'
       c.beginPath()
       c.arc(0, 0, 84, -1.55, 0.74)
       c.quadraticCurveTo(88, -16, 0, -84)

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2 — Natural Combat and Visual Polish
+
+- Add an opening guard stance and a brief approach before regular fights. Block attacks and skills during entry.
+- Synchronize attack poses with impact, limit simultaneous lunges, and animate knockback, recovery, defeat and boss victory. Walk between regular fights with a subtle camera pan on Medium and High.
+- Highlight critical hits in gold, tint sword trails by rarity, and add a short Divine Blade burst.
+- Use four evenly spaced 56–64 CSS pixel controls, full skill names and centered cooldown numbers. Reserve space for navigation icons, labels and the bottom safe area.
+- Keep save version 7, equipment, Rebirth, campaign stages and boss rewards unchanged.
+
 ## 0.5.1 — Complete Fantasy Cartoon Overhaul
 
 - Extend the cartoon hero, enemy artwork and battle effects across all 50 stages. Refresh forest lighting and add four illustrated chapter backgrounds.

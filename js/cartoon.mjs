@@ -1,3 +1,4 @@
+import { contact } from './motion.mjs'
 import { color, sword, finish } from './art.mjs'
 
 // Source rectangles in the illustrator's 1254-unit grid. One decoded texture.
@@ -112,12 +113,9 @@ function plate(c, tint, x, y, w, h) {
 export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
   const { c, atlas, gear } = view
   const spin = skill?.id === 'spin'
-  const win = !i && view.dead === 1 ? Math.min(1, view.age * 3) : 0
-  const stride =
-    win || view.dead >= 0
-      ? 0
-      : Math.max(thrust, Math.max(0, 1 - view.age * 2.5) * (view.intro ? 0 : 1))
-  const step = Math.sin(time * (thrust ? 25 : 14)) * stride
+  const win = i ? 0 : view.victory
+  const stride = Math.max(thrust, view.stride)
+  const step = Math.sin(time * (thrust ? 24 : 15) + i * 1.6) * stride
   const breath = Math.sin(time * 3.7 + i) * 1.6
   const lift = breath - Math.abs(step) * 4 - win * 4
   const scale = boss ? 1.22 : i ? 0.86 : 1.04
@@ -197,16 +195,19 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
   c.translate(handX, handY)
   const angle =
     1.05 -
-    win * 0.55 -
+    win * 0.84 -
+    view.guard * 0.34 -
     prep * 1.46 +
     thrust * 0.86 +
-    (spin ? phase * Math.PI * 2 : 0)
+    (spin ? Math.min(1, phase / contact) * Math.PI * 2 : 0)
   c.rotate(angle)
   if (i) part(c, atlas, 5, -21, -75, 42, 89)
   else {
     if (skill?.id === 'blade') c.scale(1 + thrust, 1 + thrust)
     if (thrust > 0.25 || spin) {
-      c.strokeStyle = skill?.color || '#ffae27'
+      c.strokeStyle = view.weapon
+        ? color(view.weapon)
+        : skill?.color || '#ffae27'
       c.lineWidth = 7
       c.beginPath()
       c.arc(0, 0, 66, spin ? -6.9 : -3.35, -1.52)
@@ -245,7 +246,9 @@ export function opponentSprite(
   const ghost = view.opponent === 'Wraith'
   const size = boss ? 142 : ghost ? 104 : 111
   const breath = Math.sin(time * (ghost ? 3 : 4)) * (ghost ? 6 : 1.8)
-  c.translate(0, breath - (ghost ? 10 : 0))
+  const step = view.stride * Math.sin(time * 16 + 1)
+  c.translate(0, breath - (ghost ? 10 : 0) - Math.abs(step) * 5)
+  c.rotate(step * 0.06)
   c.rotate(thrust * 0.16 - prep * 0.13)
   c.drawImage(image, -size * 0.51, -size, size, size)
   const m = c.getTransform(),

@@ -1,4 +1,4 @@
-# Stickman Idle RPG v0.5.1 · Complete Fantasy Cartoon Overhaul
+# Stickman Idle RPG v0.5.2 · Natural Combat and Visual Polish
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is bundled locally. No installation, build step, account or external assets are required.
@@ -24,6 +24,8 @@ For phone testing, serve the project through a static web host that serves .mjs 
 Hold the phone upright. On desktop the game stays in a centered portrait panel.
 
 ## Play
+
+The swordsman starts in a short guard stance. Regular opponents approach before either side can attack or cast. After a win, the hero walks into the next encounter. Bosses retain their cinematic entrances and the hero raises his sword while treasure is pending.
 
 The swordsman fights automatically. Spend gold on Attack, Max HP and Defense.
 Each victory awards gold and EXP. Leveling improves all three stats.
@@ -139,7 +141,7 @@ can run without saving.
 
 - `js/data.mjs` defines stats, opponents, stage scaling, upgrades and offline rewards.
 - `js/skills.mjs` defines the skills and defaults. `js/skillbar.mjs` handles touch controls and cooldowns.
-- `js/combat.mjs` resolves timed attacks and emits events.
+- `js/combat.mjs` resolves timed attacks and emits events. `js/motion.mjs` shares contact timing, recovery and approach durations with the Canvas renderer. Encounter poses are transient and do not change the save format.
 - `js/progression.mjs` handles purchases, leveling, rewards and stage changes.
 - `js/render.mjs` animates fighters and effects. `js/landscape.mjs` caches scenery.
   `js/cartoon.mjs` handles chapter artwork, character poses and equipment. Keep sprite source rectangles aligned with the sheets in `assets/`.

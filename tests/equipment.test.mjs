@@ -60,6 +60,7 @@ test('each slot contributes once, separate from upgrades and permanent bonuses',
 test('speed scales the current attack charge and only accelerates basic attacks', () => {
   const p = fresh(),
     b = new Battle(p)
+  b.tick(b.arrival)
   b.tick(0.44)
   equip(p, 'wind')
   b.refreshGear()
@@ -89,6 +90,7 @@ test('one critical roll per hero hit including skills, no enemy criticals', () =
         return roll
       },
     )
+    b.tick(b.arrival)
     b.units[1].life = 500
     b.cast('spin')
     for (let i = 0; i < 16; i++) b.tick(0.1)
