@@ -146,7 +146,12 @@ test('v4 migration grants one set, preserves prior Rebirth count, equipped items
   legacy.lifetime.bestCleared = 50
   storage({ version: 4, time: 1, player: legacy })
   const { player: p } = load(1)
-  assert.deepEqual(p, { ...legacy, bag })
+  assert.deepEqual(p, {
+    ...legacy,
+    stage: 49,
+    rewards: { cycle: '4', stages: [10, 20, 30, 40, 50] },
+    bag,
+  })
   equip(p, 'moon', 'vest')
   assert.ok(manage(p, 1, 'sell'))
   const saved = structuredClone(p.bag)

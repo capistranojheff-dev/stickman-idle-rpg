@@ -1,3 +1,4 @@
+import { cinematic } from './cinematics.mjs'
 import { sword } from './art.mjs'
 import { equipped } from './equipment.mjs'
 import { definition } from './loot.mjs'
@@ -29,6 +30,7 @@ export class Renderer {
     this.draw(battle, 0, 0)
   }
   reset() {
+    this.impact = 0
     this.skill = null
     this.bars = [healthBar(), healthBar()]
     this.swing = [0, 0]
@@ -37,15 +39,21 @@ export class Renderer {
     this.age = 0
     this.effects = []
   }
-  event(type, { i, damage, skill, critical }) {
+  event(type, { i, damage, skill, critical, burn }) {
     if (type === 'round') return this.reset()
     if (type === 'death') {
       this.dead = i
       this.age = 0
       return
     }
-    if (!i) this.skill = skill
-    this.swing[i] = skill?.duration ?? 0.38
+    if (type === 'cast') {
+      this.skill = skill
+      this.swing[0] = skill.duration
+      return
+    }
+    if (i && !burn) this.impact = 1
+    if (!i && !skill) this.skill = null
+    if (!skill && !burn) this.swing[i] = i ? 0.32 : 0.22
     this.hit[1 - i] = 0.28
     const x = i ? 115 : 285
     this.effects.push({
@@ -55,6 +63,7 @@ export class Renderer {
       damage: critical ? damage + '!' : damage,
       color: critical ? '#ffce39' : i ? '#ff907c' : (skill?.color ?? '#fff6bb'),
     })
+    if (this.reduced) return
     for (let j = 0; j < 6; j++)
       this.effects.push({
         x,
@@ -70,6 +79,9 @@ export class Renderer {
     const { units, intro, warning } = battle
     if (this.chapter !== chapterAt(battle.player.stage))
       return this.resize(battle)
+    this.pattern = battle.pattern
+    this.reduced = battle.player.reduced
+    this.impact = Math.max(0, this.impact - dt / 0.38)
     this.intro = intro
     this.warning = warning
     const c = this.c
@@ -82,7 +94,7 @@ export class Renderer {
       this.hit[i] = Math.max(0, this.hit[i] - dt)
       if (i && battle.player.chest && (this.dead !== 1 || this.age > 0.64))
         continue
-      this.fighter(i, time, units[i].boss)
+      this.fighter(i, time, units[i].boss, units[i].cooldown)
     }
     for (let j = this.effects.length - 1; j >= 0; j--) {
       const e = this.effects[j]
@@ -109,22 +121,41 @@ export class Renderer {
     }
     if (!battle.player.chest) drawHealth(c, this.bars, units, dt)
   }
-  fighter(i, time, boss) {
+  fighter(i, time, boss, cooldown = Infinity) {
     const c = this.c,
       ink = i ? '#22142e' : '#0a0a15',
       accent = i ? this.chapter.accent : '#ff4030'
     const skill = !i && this.swing[i] > 0 ? this.skill : null
-    const phase = 1 - this.swing[i] / (skill?.duration ?? 0.38)
+    const wind = boss ? this.pattern.wind : i ? 0.24 : 0.16
+    const recovery = i ? 0.32 : 0.22
+    const phase = skill
+      ? 1 - this.swing[i] / skill.duration
+      : this.swing[i]
+        ? 1 - (0.6 * this.swing[i]) / recovery
+        : 0.4 * Math.max(0, 1 - cooldown / wind)
+    const prep = phase < 0.4 ? Math.sin((Math.PI * phase) / 0.4) : 0
     const dash = skill?.id === 'dash',
       spin = skill?.id === 'spin',
       blade = skill?.id === 'blade'
-    const thrust = Math.sin(Math.PI * Math.sqrt(phase))
+    const thrust =
+      phase < 0.4
+        ? Math.pow(phase / 0.4, 3)
+        : Math.cos(((phase - 0.4) * Math.PI) / 0.6) * 0.5 + 0.5
     const fall =
       i === this.dead ? Math.min(1, Math.max(0, this.age - 0.12) * 2) : 0
     const bob = Math.sin(time * 4 + i * 2) * 2
-    const reach = dash ? 165 : spin ? 118 : blade ? 62 : 87
+    const reach = dash
+      ? 165
+      : spin
+        ? 118
+        : blade
+          ? 62
+          : boss
+            ? this.pattern.reach
+            : 87
     const x =
-      (i ? 296 : 104) + (i ? -1 : 1) * (thrust * reach - this.hit[i] * 53)
+      (i ? 296 : 104) +
+      (i ? -1 : 1) * (thrust * reach - prep * 8 - this.hit[i] * 53)
     c.save()
     if (dash) {
       for (let n = 0; n < 5; n++) {
@@ -153,9 +184,17 @@ export class Renderer {
     c.globalAlpha = 1 - fall * 0.87
     c.rotate(-fall * 1.48 - this.hit[i] * 0.66)
     if (boss) {
-      const scale = 1.22 - 0.7 * Math.max(0, this.intro - 0.5) ** 2
-      c.scale(scale, scale)
-      if (this.intro) c.translate(80 * Math.max(0, this.intro - 0.55) ** 2, 0)
+      cinematic(
+        c,
+        this.chapter.scene,
+        this.pattern,
+        this.intro,
+        fall,
+        this.impact,
+        this.warning,
+        this.reduced,
+      )
+      c.scale(1.22, 1.22)
       if (this.warning) {
         c.strokeStyle = '#ffcf5c'
         c.lineWidth = 3
@@ -332,7 +371,17 @@ export class Renderer {
       c.quadraticCurveTo(88, -16, 0, -84)
       c.fill()
     }
-    c.rotate(0.57 + thrust * 1.55 - Math.sin(phase * 6.28) * 0.56)
+    // Follow-through slashes share the same damage event.
+    if (boss && this.pattern.combo && phase > 0.4) {
+      const t = (phase - 0.4) / 0.6
+      c.rotate(
+        1.15 *
+          Math.sin(t * Math.PI * (this.pattern.combo - 1) * 2) *
+          Math.sin(t * Math.PI),
+      )
+    }
+    if (boss && this.pattern.smash) c.rotate(-prep * 0.8 + thrust * 0.6)
+    c.rotate(0.57 - prep * 0.55 + thrust * 1.55 - Math.sin(phase * 6.28) * 0.56)
     if (!i && this.weapon) {
       sword(path, this.weapon)
       c.restore()

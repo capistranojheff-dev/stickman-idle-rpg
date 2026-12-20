@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 — Boss Loot and Farming Balance
+
+- Each boss awards one chest per Rebirth cycle. Save version 7 keeps existing gear and pending treasure, including drops earned while farming in 0.4.
+- Farm regular monsters for gold and EXP from the defeat screen. Skip boss stages and return to the highest unlocked stage with Return to Adventure.
+- Replace boss farming choices with chapter progression or confirmed Rebirth. Existing boss farms move back to a regular stage after pending rewards are resolved.
+- Give all five bosses distinct 2.5-second entrances, attacks and defeats. Add impact timing, temporary frost slow, burn damage and a saved reduced-effects setting.
+
 ## 0.4 — Boss Treasure Chests, Equipment and Inventory
 
 - Drop one free chest on the battlefield after every boss defeat. Tap the landed chest to reveal an item and claim it before continuing.

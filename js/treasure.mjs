@@ -2,7 +2,7 @@ import { openChest } from './chest.mjs'
 import { definition, rates } from './loot.mjs'
 import { icon, color, rankOf } from './art.mjs'
 import { slots } from './items.mjs'
-import { drawChest, landing, reveal } from './treasure-art.mjs'
+import { drawChest, dropStart, landing, reveal } from './treasure-art.mjs'
 
 export function treasure(battle, view, persist, screens, signal) {
   const p = battle.player
@@ -74,10 +74,10 @@ export function treasure(battle, view, persist, screens, signal) {
     draw(dt) {
       if (!current) return
       age += dt
-      if (x === null && age >= 0.52)
+      if (x === null && age >= dropStart)
         x = Math.max(70, Math.min(330, view.bars[1].x))
       if (opening) opening = Math.min(reveal, opening + dt)
-      if (age >= 0.52 && odds.hidden) odds.hidden = false
+      if (age >= dropStart && odds.hidden) odds.hidden = false
       if (age >= landing && !opening && hit.hidden) {
         hit.style.left = x / 4 + '%'
         hit.hidden = false
@@ -86,7 +86,7 @@ export function treasure(battle, view, persist, screens, signal) {
         card.hidden = false
         return
       }
-      drawChest(view.c, x, age, opening, rankOf(item))
+      drawChest(view.c, x, age, opening, rankOf(item), p.reduced)
     },
   }
 }

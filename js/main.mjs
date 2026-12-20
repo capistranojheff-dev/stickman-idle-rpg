@@ -33,7 +33,11 @@ function persist() {
 }
 const battle = new Battle(state.player, (type, data) => {
   if (type !== 'status') view.event(type, data)
-  if (data.skill || (type === 'strike' && battle.player.chest)) persist()
+  if (
+    type === 'cast' ||
+    (type === 'strike' && (battle.player.chest || battle.player.result))
+  )
+    persist()
   if (type === 'round' || (type === 'strike' && battle.player.chest)) {
     drop.sync()
     screens.round()
@@ -49,6 +53,21 @@ const battle = new Battle(state.player, (type, data) => {
   }
   if (type !== 'death') update()
 })
+const effects = document.getElementById('effects')
+function showEffects() {
+  effects.textContent = state.player.reduced ? 'FX: Low' : 'FX: Full'
+  effects.setAttribute('aria-pressed', String(state.player.reduced))
+}
+showEffects()
+effects.addEventListener(
+  'click',
+  () => {
+    state.player.reduced = !state.player.reduced
+    showEffects()
+    persist()
+  },
+  { signal },
+)
 const updateSkills = initSkillBar(battle, persist, signal)
 const updateUI = initUI(
   battle,

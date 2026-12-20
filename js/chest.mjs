@@ -1,10 +1,28 @@
+import { isBoss } from './bosses.mjs'
+import { stages } from './data.mjs'
 import { definition, roll } from './loot.mjs'
 import { addItem } from './equipment.mjs'
 
+// Only the current campaign can provide proof. Gear survives multiple cycles.
+export function restoreRewards(p) {
+  const cycle = p.lifetime.rebirths
+  if (p.rewards?.cycle !== cycle) p.rewards = { cycle, stages: [] }
+  const used = new Set(Array.isArray(p.rewards.stages) ? p.rewards.stages : [])
+  const cleared = Math.max(
+    p.completed,
+    Math.floor((p.highest - 1) / stages.bossEvery),
+  )
+  for (let i = 1; i <= cleared; i++) used.add(i * stages.bossEvery)
+  if (p.chest) used.add(definition(p.chest.type).stage)
+  p.rewards.stages = [...used]
+}
 export function awardChest(p, random = Math.random) {
-  if (p.chest) return false
+  if (p.chest || p.farming || !isBoss(p.stage)) return false
+  restoreRewards(p)
+  if (p.rewards.stages.includes(p.stage)) return false
   const type = roll(p.stage, random)
   if (!validChest({ type, opened: false })) return false
+  p.rewards.stages.push(p.stage)
   p.chest = { type, opened: false }
   return true
 }

@@ -90,7 +90,10 @@ test('persistence, clock rollback, offline cap, unknown and corrupt saves', () =
   p.highest = p.stage = 24
   p.ranks.attack = 6
   assert.ok(save(p, 100))
-  assert.deepEqual(load(0).player, p)
+  assert.deepEqual(load(0).player, {
+    ...p,
+    rewards: { cycle: '0', stages: [10, 20] },
+  })
   assert.equal(load(60100).gold, 2)
   assert.equal(load(86400100).player.gold, 480)
   raw = '{"version":6}'
@@ -153,7 +156,7 @@ test('intro holds attacks and special is telegraphed', () => {
   assert.equal(events.length, 2)
   assert.ok(events[1] - events[0] > 0.85)
 })
-test('clear survives reload, repeated farming and replay grant only base rewards', () => {
+test('clear survives reload, victory disallows farming and replay grants only base rewards', () => {
   let raw
   globalThis.localStorage = { setItem: (k, v) => (raw = v), getItem: () => raw }
   const p = { ...fresh(), stage: 10, highest: 10 }
@@ -166,10 +169,8 @@ test('clear survives reload, repeated farming and replay grant only base rewards
   let b = new Battle(q)
   b.tick(100)
   assert.deepEqual(p, q)
-  assert.ok(b.choose('farm'))
-  fight(b)
-  assert.equal(q.gold - p.gold, 39)
-  assert.ok(b.choose('return'))
+  assert.ok(!b.choose('farm'))
+  assert.ok(b.choose('next'))
   assert.equal(q.stage, 11)
   q.stage = q.highest = 50
   q.completed = 4
@@ -178,10 +179,9 @@ test('clear survives reload, repeated farming and replay grant only base rewards
   assert.equal(q.completed, 5)
   assert.equal(q.highest, 50)
   assert.ok(!b.choose('next'))
-  assert.ok(b.choose('farm'))
-  fight(b)
-  assert.equal(q.stage, 50)
-  b.choose('return')
+  assert.ok(!b.choose('farm'))
+  q.result = null
+  b = new Battle(q)
   fight(b)
   assert.equal(q.result.bonus, 0)
 })
