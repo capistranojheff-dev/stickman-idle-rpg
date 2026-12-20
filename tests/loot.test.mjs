@@ -99,7 +99,7 @@ test('boss death blocks all attacks and movement until claim, replays cannot ear
     b.units[1].life = 1
     b.tick(1)
     if (i) {
-      b.tick(1.1)
+      b.tick(b.delay)
       assert.ok(!p.chest)
       assert.equal(p.result.bonus, 0)
       p.result = null

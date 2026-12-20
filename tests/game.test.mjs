@@ -10,7 +10,7 @@ function fight(b) {
     b.tick(1 / 30)
     if (b.delay) {
       const hp = b.units[0].life
-      b.tick(1.1)
+      b.tick(b.delay)
       if (b.player.chest) {
         assert.ok(openChest(b.player, () => true))
         assert.ok(b.claim(() => true))

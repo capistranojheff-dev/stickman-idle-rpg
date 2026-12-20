@@ -14,10 +14,12 @@ const cells = [
   [873, 910, 366, 254],
 ].map((row) => row.map((v) => (v * 630) / 1254))
 // The two shared sheets and regular opponents are reused across chapters.
-let shared, active
+let shared, active, upcoming
 async function decode(name) {
   const image = new Image()
-  image.src = new URL('../assets/' + name + '.webp', import.meta.url)
+  const url = new URL('../assets/' + name + '.webp', import.meta.url)
+  url.search = new URL(import.meta.url).search
+  image.src = url
   await image.decode()
   return image
 }
@@ -27,16 +29,29 @@ export function sharedArt() {
   ))
 }
 export function releaseArt() {
-  shared = active = undefined
+  shared = active = upcoming = undefined
 }
-export function chapterArt(scene) {
-  if (active?.scene !== scene) {
-    const promise = Promise.all([
+function sceneArt(scene) {
+  return {
+    scene,
+    promise: Promise.all([
       sharedArt(),
       decode(scene),
       scene === 'forest' ? null : decode('unit-' + scene),
-    ])
-    active = { scene, promise }
+    ]),
+  }
+}
+export function preloadChapter(scene) {
+  if (upcoming?.scene === scene || active?.scene === scene) return
+  const request = (upcoming = sceneArt(scene))
+  request.promise.catch(() => {
+    if (upcoming === request) upcoming = undefined
+  })
+}
+export function chapterArt(scene) {
+  if (active?.scene !== scene) {
+    active = upcoming?.scene === scene ? upcoming : sceneArt(scene)
+    upcoming = undefined
   }
   return active.promise
 }
@@ -187,15 +202,15 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
     (boss ? 24 : i ? 12 : gear.Helmet ? 44 : 26)
   c.restore()
   // Front shoulder, elbow and rotating weapon share a hand pivot.
-  const handX = 13 + win * 17 + thrust * 22 - prep * 12,
-    handY = -33 - prep * 25 - win * 26 - thrust * 6
+  const handX = 13 + win * 29 + thrust * 22 - prep * 12,
+    handY = -33 - prep * 25 - win * 49 - thrust * 6
   path('#21152d', i ? 21 : 15, -14, -51, -10, -34, handX, handY)
   path(i ? '#93b842' : '#484678', i ? 16 : 10, -14, -51, -10, -34, handX, handY)
   c.save()
   c.translate(handX, handY)
   const angle =
     1.05 -
-    win * 0.84 -
+    win * 0.98 -
     view.guard * 0.34 -
     prep * 1.46 +
     thrust * 0.86 +

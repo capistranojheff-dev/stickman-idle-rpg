@@ -38,7 +38,7 @@ test('ready and approach block manual and auto attacks on spawn and on subsequen
   b.tick(travelTime)
   assert.equal(b.player.stage, 2)
   assert.ok(b.walking)
-  assert.equal(b.arrival, approachTime)
+  assert.equal(b.arrival, readyTime + approachTime)
   assert.equal(b.cast('spin'), false)
   assert.equal(hits.length, 1)
 })
@@ -68,4 +68,34 @@ test('independent strikes land once each and pause after defeat', () => {
   assert.deepEqual(events, [0])
   b.tick(0.6)
   assert.deepEqual(events, [0, 1])
+})
+
+test('retry and chapter changes restart the entire entry before auto skill', () => {
+  for (const action of ['retry', 'next']) {
+    const retry = action === 'retry'
+    const p = {
+      ...fresh(),
+      auto: true,
+      level: 7,
+      stage: retry ? 3 : 10,
+      result: { kind: retry ? 'defeat' : 'clear' },
+    }
+    const b = new Battle(p)
+    assert.ok(b.choose(action))
+    assert.equal(b.entry, 'ready')
+    const before = structuredClone(b.units)
+    b.tick(0.49)
+    assert.equal(b.entry, 'ready')
+    b.tick(0.02)
+    assert.equal(b.entry, 'approach')
+    b.tick(0.88)
+    b.hit(1, 99)
+    assert.deepEqual(b.units, before)
+    assert.equal(b.cast('blade'), false)
+    assert.equal(b.casting, null)
+    b.tick(0.02)
+    assert.equal(b.entry, null)
+    b.tick(0.01)
+    assert.equal(b.casting.id, 'blade')
+  }
 })

@@ -1,8 +1,11 @@
 // All times in active seconds. Combat and artwork share the contact phase.
 export const contact = 0.4
 export const recovery = [0.22, 0.32]
-export const approachTime = 0.42
-export const readyTime = 0.34
+export const approachTime = 0.9
+export const readyTime = 0.5
+export const defeatTime = 0.64
+export const raisedAt = defeatTime + 0.3
+export const victoryEnd = raisedAt + 1.5
 export const travelTime = 0.86
 export const clamp01 = (x) => Math.max(0, Math.min(1, x))
 export function ease(x) {
