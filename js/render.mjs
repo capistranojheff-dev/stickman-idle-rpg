@@ -1,4 +1,10 @@
-import { forestArt, puppet, releaseForest } from './cartoon.mjs'
+import {
+  chapterArt,
+  puppet,
+  releaseArt,
+  paintScene,
+  opponentSprite,
+} from './cartoon.mjs'
 import { cinematic } from './cinematics.mjs'
 import { sword } from './art.mjs'
 import { equipped } from './equipment.mjs'
@@ -8,6 +14,7 @@ import { chapterAt } from './data.mjs'
 import { landscape } from './landscape.mjs'
 export class Renderer {
   constructor(canvas) {
+    this.tiles = new Map()
     this.canvas = canvas
     this.c = canvas.getContext('2d', { alpha: false })
     this.reset()
@@ -35,26 +42,35 @@ export class Renderer {
       Math.round(this.canvas.clientHeight * scale),
     ))
     this.chapter = chapterAt(battle.player.stage)
-    const forest = this.chapter.scene === 'forest' && !battle.player.classic
-    if (!forest) releaseForest()
-    document.body.classList.toggle('cartoon', forest)
+    const cartoon = !battle.player.classic
+    if (!cartoon) {
+      releaseArt()
+      this.tiles.clear()
+    }
+    document.body.classList.toggle('cartoon', cartoon)
+    this.sprites = null
     this.atlas = null
     this.materials = null
     for (const bar of this.bars) bar.cartoon = false
     this.bg = landscape(w, h, this.chapter)
     const surface = this.bg
-    if (forest)
-      forestArt()
-        .then(([atlas, background, materials]) => {
+    if (cartoon)
+      chapterArt(this.chapter.scene)
+        .then(([[atlas, materials, Wraith, Sentinel], background, boss]) => {
           if (this.bg !== surface) return
+          this.sprites = { Wraith, Sentinel, boss }
           this.atlas = atlas
           this.materials = materials
           const ctx = surface.getContext('2d')
-          ctx.resetTransform()
-          ctx.drawImage(background, 0, 0, w, h)
+          paintScene(ctx, background, this.chapter.scene, w, h)
           this.draw(battle, 0, 0)
         })
-        .catch(() => document.body.classList.remove('cartoon'))
+        .catch(() => {
+          if (this.bg === surface) {
+            releaseArt()
+            document.body.classList.remove('cartoon')
+          }
+        })
     this.draw(battle, 0, 0)
   }
   reset() {
@@ -107,7 +123,7 @@ export class Renderer {
     const { units, intro, warning } = battle
     if (this.chapter !== chapterAt(battle.player.stage))
       return this.resize(battle)
-    this.grunt = units[1].name === 'Shade'
+    this.opponent = units[1].name
     this.pattern = battle.pattern
     this.reduced = battle.player.reduced
     this.impact = Math.max(0, this.impact - dt / 0.38)
@@ -190,6 +206,24 @@ export class Renderer {
       (i ? 296 + walk : 104 - walk) +
       (i ? -1 : 1) * (thrust * reach - prep * 8 - this.hit[i] * 53)
     c.save()
+    if (this.atlas && !this.reduced && skill) {
+      c.save()
+      c.globalAlpha = thrust
+      c.strokeStyle = skill.color
+      c.lineWidth = 4
+      c.beginPath()
+      if (spin) c.ellipse(x, 304, 86, 30, -0.28, phase * 6, phase * 6 + 5)
+      if (blade) {
+        c.moveTo(219, 367)
+        c.lineTo(351, 195)
+      }
+      if (dash) {
+        c.moveTo(71, 324)
+        c.quadraticCurveTo(160, 287, x, 309)
+      }
+      c.stroke()
+      c.restore()
+    }
     if (dash) {
       for (let n = 0; n < 5; n++) {
         c.fillStyle = n % 2 ? '#9b5cff99' : '#eed6ffcc'
@@ -215,7 +249,7 @@ export class Renderer {
     c.ellipse(0, 1, 34, 5, 0, 0, 7)
     c.fill()
     c.globalAlpha = 1 - fall * 0.87
-    c.rotate(-fall * 1.48 - this.hit[i] * 0.66)
+    c.rotate(-fall * 1.48 - this.hit[i] * (this.atlas ? 0.93 : 0.66))
     if (boss) {
       cinematic(
         c,
@@ -251,8 +285,35 @@ export class Renderer {
         c.fill()
       }
     }
-    if (this.atlas && (!i || boss || this.grunt)) {
-      puppet(this, i, boss, time, phase, thrust, prep, skill, path)
+    if (this.atlas) {
+      const sprite = i && this.sprites[boss ? 'boss' : this.opponent]
+      if (sprite)
+        opponentSprite(this, sprite, boss, time, phase, thrust, prep, path)
+      else puppet(this, i, boss, time, phase, thrust, prep, skill, path)
+      if (!this.reduced && this.hit[i] > 0.12) {
+        c.fillStyle = '#fff5b4'
+        c.globalAlpha = (this.hit[i] - 0.12) * 5
+        path(
+          '#fff6c4',
+          0,
+          19,
+          -78,
+          23,
+          -61,
+          38,
+          -58,
+          23,
+          -54,
+          19,
+          -35,
+          15,
+          -54,
+          1,
+          -58,
+          15,
+          -61,
+        )
+      }
       c.restore()
       return
     }

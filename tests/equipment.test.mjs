@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Battle } from '../js/combat.mjs'
 import { addItem, manage, validBag, equipped } from '../js/equipment.mjs'
-import { catalog, capacity, slots, rarities } from '../js/items.mjs'
+import { catalog, capacity } from '../js/items.mjs'
 import { fresh, breakdown, stats } from '../js/progression.mjs'
 import { save, load } from '../js/save.mjs'
 
@@ -14,17 +14,17 @@ function storage(value) {
   let raw = JSON.stringify(value)
   globalThis.localStorage = { getItem: () => raw, setItem: (k, v) => (raw = v) }
 }
-test('starter collection covers all slots and rarities, without changing initial balance', () => {
+test('new saves exclude Legendary and Mythical starter items', () => {
   const p = fresh()
   assert.equal(p.bag.cells.length, 40)
   const defs = p.bag.cells.filter(Boolean).map((i) => catalog[i.type])
   assert.deepEqual(
     new Set(defs.map((d) => d.slot)),
-    new Set(Object.keys(slots)),
+    new Set(['Weapon', 'Helmet', 'Armor', 'Boots', 'Ring']),
   )
   assert.deepEqual(
     new Set(defs.map((d) => d.rarity)),
-    new Set(Object.keys(rarities)),
+    new Set(['Common', 'Uncommon', 'Rare', 'Epic']),
   )
   assert.equal(stats(p).attack, 12)
   assert.equal(stats(p).crit, 0)
@@ -34,6 +34,8 @@ test('each slot contributes once, separate from upgrades and permanent bonuses',
   p.level = 2
   p.ranks.attack = 2
   p.lifetime.rebirths = '2'
+  assert.ok(addItem(p.bag, 'solar'))
+  assert.ok(addItem(p.bag, 'moon'))
   equip(p, 'iron', 'oak', 'vest', 'wind', 'dusk', 'solar')
   assert.deepEqual(breakdown(p).attack, {
     base: 14,
@@ -74,6 +76,7 @@ test('one critical roll per hero hit including skills, no enemy criticals', () =
     const p = fresh(),
       events = []
     p.level = 2
+    assert.ok(addItem(p.bag, 'solar'))
     equip(p, 'dusk', 'solar')
     let rolls = 0
     const b = new Battle(
@@ -116,6 +119,7 @@ test('armor swaps cannot heal, revive, reset combat or duplicate stats', () => {
 })
 test('full bag blocks insertion but swapping and unequipping keep every instance', () => {
   const p = fresh()
+  assert.ok(addItem(p.bag, 'moon'))
   while (p.bag.cells.includes(null)) assert.ok(addItem(p.bag, 'iron'))
   const snapshot = structuredClone(p.bag)
   assert.equal(addItem(p.bag, 'vest'), false)
@@ -152,6 +156,7 @@ test('v4 migration grants one set, preserves prior Rebirth count, equipped items
     rewards: { cycle: '4', stages: [10, 20, 30, 40, 50] },
     bag,
   })
+  assert.ok(addItem(p.bag, 'moon'))
   equip(p, 'moon', 'vest')
   assert.ok(manage(p, 1, 'sell'))
   const saved = structuredClone(p.bag)
@@ -173,6 +178,7 @@ test('sold starter set stays empty, duplicate IDs or slots are rejected without 
   assert.deepEqual(load(1).player.bag, p.bag)
   for (const bad of ['id', 'slot']) {
     const q = fresh()
+    assert.ok(addItem(q.bag, 'moon'))
     if (bad === 'id') q.bag.cells[2].id = 1
     else q.bag.cells[0].worn = q.bag.cells[6].worn = true
     storage({ version: 5, time: 1, player: q })
@@ -180,4 +186,28 @@ test('sold starter set stays empty, duplicate IDs or slots are rejected without 
     assert.ok(load(1).readOnly)
     assert.equal(localStorage.getItem(), before)
   }
+})
+test('version 0.5 starter gear including old equipped and locked rewards survives reload and Rebirth', () => {
+  const p = { ...fresh(), stage: 50, highest: 50, completed: 5 }
+  p.bag.cells.fill(null)
+  p.bag.next = 1
+  for (const type of [
+    'iron',
+    'oak',
+    'vest',
+    'wind',
+    'dusk',
+    'solar',
+    'moon',
+    'frost',
+  ])
+    assert.ok(addItem(p.bag, type))
+  equip(p, 'solar', 'moon')
+  manage(p, 7, 'lock')
+  storage({ version: 7, time: 1, player: p })
+  const b = new Battle(load(1).player)
+  assert.deepEqual(b.player.bag, p.bag)
+  assert.ok(b.choose('rebirth'))
+  assert.ok(save(b.player, 1))
+  assert.deepEqual(load(1).player.bag, p.bag)
 })
