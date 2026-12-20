@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 — Complete Fantasy Cartoon Overhaul
+
+- Extend the cartoon hero, enemy artwork and battle effects across all 50 stages. Refresh forest lighting and add four illustrated chapter backgrounds.
+- Share equipment sprites and rarity finishes across the character, Bag, rewards and item details. Increase skill button height and use circular controls.
+- Keep shared sprites cached while replacing chapter-specific artwork on transitions. Retain classic artwork and Low, Medium and High settings.
+- Stop issuing Solar Crest and Moonfang in new starter bags. Keep the item definitions, existing inventory, save format and earned drop rates.
+
 ## 0.5 — Fantasy Cartoon Visual Overhaul (review prototype)
 
 - Introduce a layered swordsman, Shade and Stage 10 Thorn King in Forgotten Forest. Keep the other enemy models and chapters unchanged for review.

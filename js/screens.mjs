@@ -3,7 +3,7 @@ import { definition } from './loot.mjs'
 import { slots, capacity } from './items.mjs'
 import { manage, equipped } from './equipment.mjs'
 import { breakdown } from './progression.mjs'
-import { forestArt } from './cartoon.mjs'
+import { sharedArt } from './cartoon.mjs'
 import { Renderer } from './render.mjs'
 
 const tabs = {
@@ -39,7 +39,7 @@ export function initScreens(battle, update, persist, signal) {
   function cell(item) {
     if (!item) return '<div class="cell vacant"></div>'
     const d = definition(item.type)
-    return `<button class="cell" data-slot="${d.stage ? '' : d.slot}" data-rarity="${d.rarity}" data-id="${item.id}" style="--rarity:${color(d)}" aria-label="${d.name}, ${d.rarity}${item.worn ? ', equipped' : ''}">${icon(d)}<span>${value(d)}</span>${item.locked ? '<i class="padlock" aria-label="Locked"></i>' : ''}${item.worn ? '<b>✓</b>' : ''}</button>`
+    return `<button class="cell" data-id="${item.id}" style="--rarity:${color(d)}" aria-label="${d.name}, ${d.rarity}${item.worn ? ', equipped' : ''}">${icon(d)}<span>${value(d)}</span>${item.locked ? '<i class="padlock" aria-label="Locked"></i>' : ''}${item.worn ? '<b>✓</b>' : ''}</button>`
   }
   function renderBag() {
     const used = p.bag.cells.filter(Boolean).length
@@ -75,8 +75,8 @@ export function initScreens(battle, update, persist, signal) {
     portrait.setWeapon(p.bag)
     portrait.fighter(0, 0, false)
     if (document.body.classList.contains('cartoon'))
-      forestArt()
-        .then(([atlas, , materials]) => {
+      sharedArt()
+        .then(([atlas, materials]) => {
           if (!portrait.canvas.isConnected) return
           portrait.atlas = atlas
           portrait.materials = materials

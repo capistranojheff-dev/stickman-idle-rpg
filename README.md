@@ -1,15 +1,15 @@
-# Stickman Idle RPG v0.5 · Fantasy Cartoon Visual Overhaul
+# Stickman Idle RPG v0.5.1 · Complete Fantasy Cartoon Overhaul
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is bundled locally. No installation, build step, account or external assets are required.
 
-## Forest prototype
+## Cartoon artwork
 
-The new artwork covers the Forgotten Forest battlefield, swordsman, Shade and Stage 10 Thorn King. Wraith, Sentinel and later chapters keep their classic artwork pending review. The portrait layout takes its direction from the second concept. No new economies or game modes are included.
+All 50 stages use the cartoon swordsman, three regular enemy designs and five chapter bosses. The hero's visible equipment shares artwork with the Bag, item details, chest rewards and Hero screen.
 
 Tap the gear beside your gold to choose Low (reduced effects and resolution), Medium (default) or High (up to 60 FPS). **Use classic artwork** restores the original battle art. Players who already enabled reduced effects start on Low. Settings are optional fields in save version 7.
 
-The forest uses three compressed WebP files. The static background is cached at the battlefield resolution. The two sprite sheets supply modular body parts, weapons, and gear. The same animation phases drive both rendering styles. No separate animation loop or sprite library is required.
+Only the current chapter background and boss are requested alongside the common WebP sheets and regular enemy sprites. The static background is cached at the battlefield resolution. The two sprite sheets supply modular body parts, weapons, and gear. The same animation phases drive both rendering styles. No separate animation loop or sprite library is required.
 
 ## Run
 
@@ -44,8 +44,7 @@ The setting persists across reloads and Rebirth.
 
 ## Equipment and inventory
 
-Open **Bag** to inspect the eight starter items. Each new or upgraded save
-receives one set, initially unequipped. Select an item to compare its bonus
+Open **Bag** to inspect the six starter items. New players receive one set, initially unequipped. Previously granted Solar Crest and Moonfang items remain in existing saves. Select an item to compare its bonus
 against your current gear. Equipping a replacement leaves both items in
 their original cells. The 40 slots include equipped items.
 
@@ -143,7 +142,7 @@ can run without saving.
 - `js/combat.mjs` resolves timed attacks and emits events.
 - `js/progression.mjs` handles purchases, leveling, rewards and stage changes.
 - `js/render.mjs` animates fighters and effects. `js/landscape.mjs` caches scenery.
-  The prototype uses `js/cartoon.mjs` for layered forest characters and equipment. Keep sprite source rectangles aligned with the sheets in `assets/`.
+  `js/cartoon.mjs` handles chapter artwork, character poses and equipment. Keep sprite source rectangles aligned with the sheets in `assets/`.
 - `js/ui.mjs` connects the HUD and upgrade controls to game state.
 - `js/save.mjs` validates versioned localStorage data under `stickman-idle-rpg:player`.
   When changing the schema, increment the version and add a migration for the previous version.

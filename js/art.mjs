@@ -68,6 +68,18 @@ const centers = {
   Ring: [32, 15],
   Necklace: [32, 40],
 }
+export function finish(d) {
+  return (
+    {
+      Uncommon: 'hue-rotate(75deg)',
+      Rare: 'hue-rotate(185deg)',
+      Epic: 'hue-rotate(245deg) saturate(1.6)',
+      Legendary: 'saturate(1.6) brightness(1.15)',
+      Mythic: 'hue-rotate(-50deg) saturate(2)',
+      Mythical: 'hue-rotate(-50deg) saturate(2)',
+    }[d.rarity] ?? 'none'
+  )
+}
 export function icon(d) {
   const rank = rankOf(d),
     [metal, shade, trim, gem] = palettes[rank]
@@ -85,7 +97,7 @@ export function icon(d) {
     '<path d="M-14 -5L-5 -2 -8 1Z M14 -5L5 -2 8 1Z" fill="#ff4322"/><path d="M-6 5L0 11 6 5" fill="none" stroke="#71280d"/>',
     '<path d="M-18 -9L-14 0 -6 3 M18 -9L14 0 6 3" fill="none" stroke="#ff204b" stroke-width="2"/>',
   ][rank]
-  return `<svg aria-hidden="true" viewBox="0 0 64 64" stroke="#141329" stroke-linejoin="round" fill-rule="evenodd"><g transform="rotate(${d.slot === 'Weapon' ? 36 : 0} 32 32)">${base}<g transform="translate(${x} ${y})" fill="${metal}"><path d="${crest[rank]}" fill="${rank === 3 ? trim : shade}" stroke="${metal}" stroke-width="2"/>${detail}<path d="M0 -${size}L${size} 0 0 ${size} -${size} 0Z" fill="${gem}"/><path d="M0 -4V0L-3 0Z" fill="white" stroke="none"/></g></g></svg>`
+  return `<svg data-slot="${d.slot}" style="--finish:${finish(d)}" aria-hidden="true" viewBox="0 0 64 64" stroke="#141329" stroke-linejoin="round" fill-rule="evenodd"><g transform="rotate(${d.slot === 'Weapon' ? 36 : 0} 32 32)">${base}<g transform="translate(${x} ${y})" fill="${metal}"><path d="${crest[rank]}" fill="${rank === 3 ? trim : shade}" stroke="${metal}" stroke-width="2"/>${detail}<path d="M0 -${size}L${size} 0 0 ${size} -${size} 0Z" fill="${gem}"/><path d="M0 -4V0L-3 0Z" fill="white" stroke="none"/></g></g></svg>`
 }
 export function sword(path, d) {
   const rank = rankOf(d),

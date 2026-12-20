@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { forestArt, releaseForest } from '../js/cartoon.mjs'
+import { chapterArt, releaseArt } from '../js/cartoon.mjs'
 import { fresh, rebirth } from '../js/progression.mjs'
 import { save, load } from '../js/save.mjs'
 
@@ -16,17 +16,23 @@ test('the forest shares its decoded sheets and releases them between chapters', 
     }
   }
   t.after(() => {
-    releaseForest()
+    releaseArt()
     delete globalThis.Image
   })
-  const pending = forestArt()
-  assert.equal(forestArt(), pending)
+  const pending = chapterArt('forest')
+  assert.equal(chapterArt('forest'), pending)
   const art = await pending
   assert.equal(art.length, 3)
-  assert.equal(count, 3)
-  releaseForest()
-  assert.notEqual(await forestArt(), art)
-  assert.equal(count, 6)
+  assert.equal(count, 5)
+  for (const scene of ['castle', 'ice', 'fire', 'void']) {
+    const [shared, bg, boss] = await chapterArt(scene)
+    assert.equal(shared, art[0])
+    assert.ok(bg.src.pathname.endsWith('/' + scene + '.webp'))
+    assert.ok(boss.src.pathname.endsWith('/unit-' + scene + '.webp'))
+  }
+  releaseArt()
+  assert.notEqual(await chapterArt('forest'), art)
+  assert.equal(count, 18)
 })
 test('graphics preferences survive save, reload and Rebirth without consuming gear', (t) => {
   let raw

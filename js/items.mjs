@@ -97,13 +97,4 @@ export const catalog = {
     price: 11,
   },
 }
-export const starters = [
-  'iron',
-  'oak',
-  'vest',
-  'wind',
-  'dusk',
-  'solar',
-  'moon',
-  'frost',
-]
+export const starters = ['iron', 'oak', 'vest', 'wind', 'dusk', 'frost']

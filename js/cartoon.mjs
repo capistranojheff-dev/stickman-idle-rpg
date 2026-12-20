@@ -1,4 +1,4 @@
-import { color, sword } from './art.mjs'
+import { color, sword, finish } from './art.mjs'
 
 // Source rectangles in the illustrator's 1254-unit grid. One decoded texture.
 const cells = [
@@ -12,21 +12,56 @@ const cells = [
   [485, 850, 293, 395],
   [873, 910, 366, 254],
 ].map((row) => row.map((v) => (v * 630) / 1254))
-let loading
-export function releaseForest() {
-  loading = undefined
+// The two shared sheets and regular opponents are reused across chapters.
+let shared, active
+async function decode(name) {
+  const image = new Image()
+  image.src = new URL('../assets/' + name + '.webp', import.meta.url)
+  await image.decode()
+  return image
 }
-export function forestArt() {
-  if (!loading)
-    loading = Promise.all(
-      ['actors', 'forest', 'gear'].map(async (name) => {
-        const image = new Image()
-        image.src = new URL('../assets/' + name + '.webp', import.meta.url)
-        await image.decode()
-        return image
-      }),
-    )
-  return loading
+export function sharedArt() {
+  return (shared ??= Promise.all(
+    ['actors', 'gear', 'unit-wraith', 'unit-sentinel'].map(decode),
+  ))
+}
+export function releaseArt() {
+  shared = active = undefined
+}
+export function chapterArt(scene) {
+  if (active?.scene !== scene) {
+    const promise = Promise.all([
+      sharedArt(),
+      decode(scene),
+      scene === 'forest' ? null : decode('unit-' + scene),
+    ])
+    active = { scene, promise }
+  }
+  return active.promise
+}
+// Paint the light shafts and sunlit leaves once, when the canvas is resized.
+export function paintScene(c, background, scene, w, h) {
+  c.resetTransform()
+  c.drawImage(background, 0, 0, w, h)
+  if (scene !== 'forest') return
+  c.save()
+  c.scale(w / 400, h / 440)
+  c.fillStyle = '#fff9ac32'
+  for (const x of [215, 244, 294]) {
+    c.beginPath()
+    c.moveTo(x, 0)
+    c.lineTo(x + 20, 0)
+    c.lineTo(x - 144, 350)
+    c.lineTo(x - 205, 350)
+    c.fill()
+  }
+  for (let i = 0; i < 38; i++) {
+    c.fillStyle = i % 2 ? '#ffd654cf' : '#f5ff92c9'
+    c.beginPath()
+    c.ellipse((i * 173) % 400, 110 + ((i * 89) % 287), 3.8, 1.3, i, 0, 7)
+    c.fill()
+  }
+  c.restore()
 }
 function part(c, img, n, x, y, w, h) {
   const r = cells[n]
@@ -42,7 +77,21 @@ const equipment = [
 ].map((row) => row.map((v) => (v * 480) / 1254))
 function layer(view, n, x, y, w, h) {
   const r = equipment[n]
-  view.c.drawImage(view.materials, r[0], r[1], r[2], r[3], x, y, w, h)
+  const item =
+    n === 5 ? view.weapon : view.gear[['Helmet', 'Armor', 'Boots'][n]]
+  if (!item) return view.c.drawImage(view.materials, ...r, x, y, w, h)
+  const key = n + item.rarity
+  let tile = view.tiles.get(key)
+  if (!tile) {
+    tile = document.createElement('canvas')
+    tile.width = Math.ceil(r[2])
+    tile.height = Math.ceil(r[3])
+    const ctx = tile.getContext('2d')
+    ctx.filter = finish(item)
+    ctx.drawImage(view.materials, ...r, 0, 0, tile.width, tile.height)
+    view.tiles.set(key, tile)
+  }
+  view.c.drawImage(tile, x, y, w, h)
 }
 function plate(c, tint, x, y, w, h) {
   c.fillStyle = tint
@@ -160,19 +209,69 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
       c.strokeStyle = skill?.color || '#ffae27'
       c.lineWidth = 7
       c.beginPath()
-      c.arc(0, 0, 66, -3.35, -1.52)
+      c.arc(0, 0, 66, spin ? -6.9 : -3.35, -1.52)
       c.stroke()
       c.strokeStyle = '#fff9cd'
       c.lineWidth = 3
       c.stroke()
+      if (!view.reduced) {
+        c.beginPath()
+        c.arc(0, 0, 56, spin ? -5 : -2.9, -1.54)
+        c.lineWidth = 1.5
+        c.stroke()
+      }
     }
-    if (view.weapon) sword(path, view.weapon)
-    else {
-      c.rotate(-Math.PI / 4)
-      layer(view, 5, -14, -55, 67, 68)
-    }
+    c.rotate(-Math.PI / 4)
+    if (!view.weapon) c.scale(0.87, 0.87)
+    layer(view, 5, -14, -55, 67, 68)
   }
   c.restore()
   if (i) layer(view, 3, handX - 23, handY - 13, 36, 27)
   else part(c, atlas, 8, handX - 16, handY - 8, 24, 18)
+}
+
+// Opponents inherit the same local pose, cinematic transform and impact clock.
+export function opponentSprite(
+  view,
+  image,
+  boss,
+  time,
+  phase,
+  thrust,
+  prep,
+  path,
+) {
+  const { c, pattern, chapter } = view
+  const ghost = view.opponent === 'Wraith'
+  const size = boss ? 142 : ghost ? 104 : 111
+  const breath = Math.sin(time * (ghost ? 3 : 4)) * (ghost ? 6 : 1.8)
+  c.translate(0, breath - (ghost ? 10 : 0))
+  c.rotate(thrust * 0.16 - prep * 0.13)
+  c.drawImage(image, -size * 0.51, -size, size, size)
+  const m = c.getTransform(),
+    bar = view.bars[1]
+  bar.cartoon = true
+  bar.x = ((m.e - m.c * size * 0.65) * 400) / c.canvas.width
+  bar.y = ((m.f - m.d * size * 0.65) * 440) / c.canvas.height - (boss ? 36 : 14)
+  if (boss && pattern.combo) {
+    c.save()
+    c.translate(-size * 0.11, -size * 0.31)
+    const combo = Math.max(0, (phase - 0.4) / 0.6)
+    c.rotate(
+      1.16 -
+        prep * 1.3 +
+        thrust * 1.07 +
+        Math.sin(combo * Math.PI * 2 * (pattern.combo - 1)) * 0.8,
+    )
+    sword(path, { rarity: chapter.scene === 'void' ? 'Legendary' : 'Epic' })
+    c.restore()
+  }
+  if (ghost || thrust > 0.25) {
+    c.strokeStyle = ghost ? '#dfa6ff' : chapter.accent
+    c.lineWidth = 3
+    c.beginPath()
+    if (ghost) c.arc(size * 0.43, -size * 0.35, 6 + thrust * 12, 0, Math.PI * 2)
+    else c.arc(size * 0.15, -size * 0.46, size * 0.53, -1.24, 0.78)
+    c.stroke()
+  }
 }

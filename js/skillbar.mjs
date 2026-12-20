@@ -22,7 +22,7 @@ export function initSkillBar(battle, persist, signal) {
     button.style.setProperty('--tint', skill.color)
     button.title =
       skill.name + ' · ' + skill.power * 100 + '% ATK · ' + skill.cooldown + 's'
-    button.innerHTML = `<svg viewBox="0 0 34 32" aria-hidden="true"><path d="${skill.icon}"/></svg><span>${skill.name}</span><b></b><small>Lv. ${skill.level}</small>`
+    button.innerHTML = `<svg viewBox="0 0 34 32" aria-hidden="true"><path d="${skill.icon}"/></svg><span>${skill.id === 'blade' ? 'Blade' : skill.label}</span><b></b><small>Lv. ${skill.level}</small>`
     button.addEventListener('click', () => battle.cast(skill.id), { signal })
 
     return { button, skill }
