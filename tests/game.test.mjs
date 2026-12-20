@@ -1,3 +1,4 @@
+import { openChest } from '../js/chest.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Battle } from '../js/combat.mjs'
@@ -10,6 +11,10 @@ function fight(b) {
     if (b.delay) {
       const hp = b.units[0].life
       b.tick(1.1)
+      if (b.player.chest) {
+        assert.ok(openChest(b.player, () => true))
+        assert.ok(b.claim(() => true))
+      }
       return hp
     }
   }

@@ -1,14 +1,11 @@
-import { catalog, slots, starters, capacity } from './items.mjs'
+import { definition } from './loot.mjs'
+import { slots, starters, capacity } from './items.mjs'
 import { creditGold } from './currency.mjs'
 
 // Equipped items keep their original bag cells. Moving gear never needs a free slot.
 export function addItem(bag, type) {
   const index = bag.cells.indexOf(null)
-  if (
-    index < 0 ||
-    !Object.hasOwn(catalog, type) ||
-    bag.next >= Number.MAX_SAFE_INTEGER
-  )
+  if (index < 0 || !definition(type) || bag.next >= Number.MAX_SAFE_INTEGER)
     return false
   bag.cells[index] = { id: bag.next++, type, worn: false }
   return true
@@ -36,13 +33,14 @@ export function validBag(bag) {
       item.id < 1 ||
       item.id >= bag.next ||
       ids.has(item.id) ||
-      !Object.hasOwn(catalog, item.type) ||
+      !definition(item.type) ||
+      (item.locked !== undefined && typeof item.locked !== 'boolean') ||
       typeof item.worn !== 'boolean'
     )
       return false
     ids.add(item.id)
     if (item.worn) {
-      const slot = catalog[item.type].slot
+      const slot = definition(item.type).slot
       if (worn.has(slot)) return false
       worn.add(slot)
     }
@@ -50,12 +48,12 @@ export function validBag(bag) {
   return true
 }
 export const equipped = (bag, slot) =>
-  bag.cells.find((i) => i?.worn && catalog[i.type].slot === slot)
+  bag.cells.find((i) => i?.worn && definition(i.type).slot === slot)
 export function bonuses(bag) {
   const result = {}
   for (const item of bag.cells) {
     if (!item?.worn) continue
-    const def = catalog[item.type]
+    const def = definition(item.type)
     result[slots[def.slot].key] = def.value
   }
   return result
@@ -65,14 +63,16 @@ export function manage(player, id, action) {
   const index = bag.cells.findIndex((i) => i && i.id === id)
   if (index < 0) return false
   const item = bag.cells[index],
-    def = catalog[item.type]
-  if (action === 'equip' && !item.worn) {
+    def = definition(item.type)
+  if (action === 'lock') item.locked = !item.locked
+  else if (action === 'equip' && !item.worn) {
     const previous = equipped(bag, def.slot)
     if (previous) previous.worn = false
     item.worn = true
   } else if (action === 'unequip' && item.worn) item.worn = false
   else if (
     action === 'sell' &&
+    !item.locked &&
     !item.worn &&
     Number.isSafeInteger(player.gold + def.price)
   ) {

@@ -1,4 +1,4 @@
-# Stickman Idle RPG v0.4 · Equipment and Inventory Update
+# Stickman Idle RPG v0.4 · Boss Treasure Chests, Equipment and Inventory
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is drawn locally. No installation, build step, account or external assets are required.
@@ -39,7 +39,20 @@ their original cells. The 40 slots include equipped items.
 Open **Hero** for the six equipment slots and a breakdown of total stats.
 Select a worn item to unequip it, or an empty slot to open the bag. You can
 sell unequipped gear for campaign gold after confirmation. Sales are permanent.
-This version has no item drops or replacement gear.
+Use **Lock Item** to protect an item from sale. Unlock it before selling.
+
+### Free boss chests
+
+Every boss victory, including a farming win, drops one chest on the battlefield.
+Tap it after it lands, then tap **Claim Item** to continue. The game saves the
+drop at defeat. Returning to the game resumes the same chest or revealed item.
+If all 40 cells are occupied, sell an unlocked, unequipped item in Bag, then
+return to Battle to claim the pending reward. Combat waits until you claim.
+
+Each chest contains one item. The odds are **Normal 75%**, **Epic 20%**,
+**Legendary 4.5%** and **Mythic 0.5%**. Each of the six slots has an equal
+chance. Bonuses scale with boss stage and rarity. Starter gear retains its
+original stats and rarity labels. Repeat kills earn no extra first-clear bonus.
 
 - Weapons, helmets and armor add flat Attack, Defense and Max HP after Rebirth bonuses.
 - Boots increase basic attacks per second. Skill cooldowns are unchanged.
@@ -90,11 +103,12 @@ can run without saving.
 
 ## Development
 
-- `js/items.mjs` defines slots, rarities, icons and starter items.
+- `js/items.mjs` defines slots and starter items. `js/loot.mjs` sets boss weights and stat scaling.
+- `js/chest.mjs` handles opening and claiming. `js/treasure.mjs` connects battlefield input to the single render loop. `js/treasure-art.mjs` and `js/art.mjs` draw the chest and gear.
 - `js/equipment.mjs` manages the fixed-capacity bag, unique IDs and equipped bonuses.
   Check the return value of `addItem` before consuming a future reward.
 - `js/screens.mjs` handles navigation, item inspection and the hero stat breakdown.
-- Save version 5 adds the bag during migration from version 4. An empty bag is valid.
+- Save version 5 adds the bag during migration from version 4. An empty bag is valid. Version 6 retains the existing bag and supports item locks and pending treasure.
 
 
 - `js/rebirth.mjs` separates the Stage 50 milestone from the chapter-derived

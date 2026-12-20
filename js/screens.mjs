@@ -1,4 +1,6 @@
-import { catalog, slots, rarities, capacity } from './items.mjs'
+import { icon, color } from './art.mjs'
+import { definition } from './loot.mjs'
+import { slots, capacity } from './items.mjs'
 import { manage, equipped } from './equipment.mjs'
 import { breakdown } from './progression.mjs'
 import { Renderer } from './render.mjs'
@@ -13,8 +15,6 @@ const tabs = {
 }
 const svg = (path, size = 40) =>
   `<svg aria-hidden="true" viewBox="0 0 ${size} ${size}" fill="currentColor" fill-rule="evenodd"><path d="${path}"/></svg>`
-const color = (d) => rarities[d.rarity]
-const icon = (d) => svg(slots[d.slot].icon)
 const suffix = (key) => (['speed', 'crit', 'mult'].includes(key) ? '%' : '')
 const value = (d) => '+' + d.value + suffix(slots[d.slot].key)
 const format = (n) => (Math.abs(n) < 100000 ? n : n.toExponential(1))
@@ -37,8 +37,8 @@ export function initScreens(battle, update, persist, signal) {
   const battleButton = nav.querySelector('[data-tab="Battle"]')
   function cell(item) {
     if (!item) return '<div class="cell vacant"></div>'
-    const d = catalog[item.type]
-    return `<button class="cell" data-id="${item.id}" style="--rarity:${color(d)}" aria-label="${d.name}, ${d.rarity}${item.worn ? ', equipped' : ''}">${icon(d)}<span>${value(d)}</span>${item.worn ? '<b>✓</b>' : ''}</button>`
+    const d = definition(item.type)
+    return `<button class="cell" data-id="${item.id}" style="--rarity:${color(d)}" aria-label="${d.name}, ${d.rarity}${item.worn ? ', equipped' : ''}">${icon(d)}<span>${value(d)}</span>${item.locked ? '<i class="padlock" aria-label="Locked"></i>' : ''}${item.worn ? '<b>✓</b>' : ''}</button>`
   }
   function renderBag() {
     const used = p.bag.cells.filter(Boolean).length
@@ -59,8 +59,8 @@ export function initScreens(battle, update, persist, signal) {
     const names = Object.keys(slots)
     const slot = (name) => {
       const item = equipped(p.bag, name),
-        d = item && catalog[item.type]
-      return `<button class="worn" ${item ? 'data-id="' + item.id + '"' : 'data-tab="Bag"'} style="--rarity:${d ? color(d) : '#818ba8'}">${svg(slots[name].icon)}<span>${name}<small>${d ? d.name : 'Empty'}</small></span></button>`
+        d = item && definition(item.type)
+      return `<button class="worn" ${item ? 'data-id="' + item.id + '"' : 'data-tab="Bag"'} style="--rarity:${d ? color(d) : '#818ba8'}">${d ? icon(d) : svg(slots[name].icon)}<span>${name}<small>${d ? d.name : 'Empty'}</small></span></button>`
     }
     panel.innerHTML = `<h2>Hero · Rebirths ${p.lifetime.rebirths}</h2>
      <div class="loadout"><div>${names.slice(0, 3).map(slot).join('')}</div>
@@ -71,6 +71,7 @@ export function initScreens(battle, update, persist, signal) {
     portrait.c.fillStyle = '#191d35'
     portrait.c.fillRect(0, 0, 240, 320)
     portrait.c.setTransform(1.3, 0, 0, 1.6, -27, -324)
+    portrait.setWeapon(p.bag)
     portrait.fighter(0, 0, false)
     drawStats()
   }
@@ -86,24 +87,28 @@ export function initScreens(battle, update, persist, signal) {
     else if (name === 'Bag') renderBag()
     else if (name !== 'Battle')
       panel.innerHTML = `<div class="soon">${svg(tabs[name], 24)}<h2>${name}</h2>Coming Soon</div>`
-    battleButton.classList.toggle('waiting', !!p.result && tab !== 'Battle')
+    battleButton.classList.toggle(
+      'waiting',
+      !!(p.chest || p.result) && tab !== 'Battle',
+    )
   }
   function inspect(id, selling = false) {
     const item = p.bag.cells.find((i) => i?.id === id)
     if (!item) return
     selected = id
     confirming = selling
-    const d = catalog[item.type],
+    const d = definition(item.type),
       other = equipped(p.bag, d.slot)
-    const current = other && catalog[other.type],
+    const current = other && definition(other.type),
       stat = slots[d.slot],
       diff = d.value - (current?.value ?? 0)
     dialog.style.setProperty('--rarity', color(d))
     dialog.innerHTML = `<div class="emblem">${icon(d)}</div>
-    <div class="tier">${d.rarity} · ${d.slot}</div><h1 id="itemName">${d.name}</h1>
+    <div class="tier">${d.rarity} · ${d.slot}${d.stage ? ' · Stage ' + d.stage : ''}</div><h1 id="itemName">${d.name}</h1>
     <p>${stat.label} ${value(d)} · Sell for ${d.price} Gold</p>
     <p class="compare">${selling ? 'Sell this item permanently? This cannot be undone.' : item.worn ? 'Equipped · Unequip before selling.' : `Equipped: ${current ? current.name + ' ' + value(current) : 'None'}<br>Change: ${diff > 0 ? '+' : ''}${diff}${suffix(stat.key)} ${stat.label}`}</p>
-    <div class="choices">${selling ? '<button data-action="confirm">Confirm Sale</button>' : item.worn ? '<button data-action="unequip">Unequip</button>' : '<button data-action="equip">Equip</button><button data-action="sell">Sell</button>'}
+    ${selling ? '' : `<button class="lock" data-action="lock">${item.locked ? 'Unlock Item' : 'Lock Item'}</button>`}
+    <div class="choices">${selling ? '<button data-action="confirm">Confirm Sale</button>' : item.worn ? '<button data-action="unequip">Unequip</button>' : '<button data-action="equip">Equip</button>' + (item.locked ? '' : '<button data-action="sell">Sell</button>')}
     <button class="muted" data-action="cancel">${selling ? 'Cancel' : 'Close'}</button></div>`
     if (!dialog.open) dialog.showModal()
     dialog.querySelector('[data-action="cancel"]').focus()
@@ -133,6 +138,11 @@ export function initScreens(battle, update, persist, signal) {
           'Cannot save. Your items are unchanged.'
         return
       }
+      if (action === 'lock') {
+        if (tab === 'Bag') renderBag()
+        inspect(selected)
+        return
+      }
       battle.refreshGear()
       update()
       dialog.close()
@@ -146,8 +156,12 @@ export function initScreens(battle, update, persist, signal) {
     { signal },
   )
   return {
+    show,
     round() {
-      battleButton.classList.toggle('waiting', !!p.result && tab !== 'Battle')
+      battleButton.classList.toggle(
+        'waiting',
+        !!(p.chest || p.result) && tab !== 'Battle',
+      )
       if (tab === 'Hero' && shownLevel !== p.level) drawStats()
     },
   }

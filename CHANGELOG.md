@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.4 — Equipment and Inventory Update
+## 0.4 — Boss Treasure Chests, Equipment and Inventory
+
+- Drop one free chest on the battlefield after every boss defeat. Tap the landed chest to reveal an item and claim it before continuing.
+- Show Normal 75%, Epic 20%, Legendary 4.5% and Mythic 0.5% odds. Scale bonuses with stage and rarity.
+- Add procedural chest effects, SVG equipment artwork, visible equipped swords and item locks.
+- Save version 6 preserves sealed and revealed treasure across reloads, including when the bag is full. Preserve existing gear, Rebirth counts and starter grants.
+
+### Equipment and inventory foundation
 
 - Add Hero, Battle and Bag navigation. Combat continues in the background. Quest and Shop show Coming Soon.
 - Add six gear slots and six rarities. Inspect, compare, swap or unequip items. Selling requires confirmation and equipped gear cannot be sold.

@@ -1,3 +1,4 @@
+import { validChest } from './chest.mjs'
 import { starterBag, validBag } from './equipment.mjs'
 import { completedChapters, lifetime, unlockExpansion } from './rebirth.mjs'
 import { creditGold } from './currency.mjs'
@@ -5,8 +6,11 @@ import { skills, skillState } from './skills.mjs'
 import { fresh } from './progression.mjs'
 import { offline, stages, lastStage, chapters } from './data.mjs'
 const key = 'stickman-idle-rpg:player',
-  version = 5
+  version = 6
 const migrations = {
+  5(data) {
+    return { ...data, version: 6 }
+  },
   4(data) {
     return {
       ...data,
@@ -91,6 +95,7 @@ export function load(now = Date.now()) {
       ...Object.keys(fresh().ranks).map((k) => p.ranks[k]),
     ]
     if (
+      (p.chest !== undefined && !validChest(p.chest)) ||
       !validBag(p.bag) ||
       !values.every((n) => Number.isSafeInteger(n) && n >= 0) ||
       typeof p.lifetime.rebirths !== 'string' ||

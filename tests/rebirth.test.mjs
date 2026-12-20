@@ -1,3 +1,4 @@
+import { openChest } from '../js/chest.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Battle } from '../js/combat.mjs'
@@ -49,10 +50,14 @@ test('real boss victories award one reset each and preserve permanent data', () 
     const b = new Battle(p)
     for (let t = 0; t < 300 && !p.result; t++) b.tick(1 / 30)
     assert.equal(p.result.kind, 'clear')
+    assert.ok(openChest(p, () => true))
+    assert.ok(b.claim(() => true))
+    const bag = structuredClone(p.bag)
     assert.ok(b.choose('rebirth'))
     assert.equal(b.choose('rebirth'), false)
     assert.deepEqual(p, {
       ...fresh(),
+      bag,
       auto: true,
       lifetime: {
         rebirths: String(n),
