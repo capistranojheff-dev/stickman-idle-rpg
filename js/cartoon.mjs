@@ -221,9 +221,10 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
   )
   c.save()
   c.translate(handX, handY)
+  // Sweep out below the face and finish upright on the cape side.
   const angle =
-    1.05 -
-    win * 1.05 -
+    1.05 +
+    win * (Math.PI * 2 - 1.05) -
     view.guard * 0.34 -
     prep * 1.46 +
     thrust * 0.86 +
@@ -250,13 +251,20 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
         c.stroke()
       }
     }
+    if (win) c.scale(1, 1 + win * (view.weapon ? 0.18 : 0.36))
     c.rotate(-Math.PI / 4)
     if (!view.weapon) c.scale(0.87, 0.87)
     layer(view, 5, -14, -55, 67, 68)
   }
   c.restore()
   if (i) layer(view, 3, handX - 23, handY - 13, 36, 27)
-  else part(c, atlas, 8, handX - 16, handY - 8, 24, 18)
+  else if (win) {
+    c.save()
+    c.translate(handX, handY)
+    c.rotate(win * 1.1)
+    part(c, atlas, 8, -16 + 4 * win, -8, 24, 18)
+    c.restore()
+  } else part(c, atlas, 8, handX - 16, handY - 8, 24, 18)
 }
 
 // Opponents inherit the same local pose, cinematic transform and impact clock.

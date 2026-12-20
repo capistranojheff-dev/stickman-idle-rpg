@@ -115,6 +115,10 @@ test('victory keeps both arm segments at their resting lengths throughout the li
       }
     }
     const [x, y, ex, ey, hx, hy] = victoryArm(1, classic)
-    assert.ok(hy < y && hy < ey && hx > ex && ex > x)
+    if (classic) assert.ok(hy < y && hy < ey && hx > ex && ex > x)
+    else {
+      assert.ok(hx < ex && ex < x && ey > y + 8)
+      assert.ok(Math.abs(hy - y) < 1)
+    }
   }
 })

@@ -35,10 +35,10 @@ export function limitReach(distance, aspect, boss) {
 
 // Rotate the resting shoulder-to-elbow and elbow-to-grip vectors without scaling.
 export function victoryArm(win, classic = false) {
-  const x = classic ? 4 : -14 + 28 * win
+  const x = classic ? 4 : -14
   const y = classic ? -53 : -51
-  const upper = (classic ? -0.85 : -1.12) * win
-  const lower = (classic ? -0.93 : -1.26) * win
+  const upper = (classic ? -0.85 : 1.02) * win
+  const lower = (classic ? -0.93 : 3.66) * win
   const ux = classic ? 13 : 4,
     uy = classic ? 15 : 17
   const fx = classic ? 13 : 23,
