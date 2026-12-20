@@ -168,7 +168,7 @@ canvas {
     0 0 6px #231631;
 }
 footer {
-  padding: 0 4cqw max(1cqh, env(safe-area-inset-bottom));
+  padding: 0 4cqw env(safe-area-inset-bottom);
   display: flex;
   flex-direction: column;
   background: linear-gradient(#20253f, #111529);
@@ -550,14 +550,25 @@ main > * {
   min-width: 0;
   min-height: 0;
 }
-#cycles:empty {
-  display: none;
+#release {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 1cqw 1px;
+  color: #bac2db;
+  font-size: clamp(10px, 1.45cqh, 13px);
+  line-height: 1.1;
 }
 #cycles {
   color: #f8c96c;
-  max-width: 18%;
+  max-width: 60%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+#bonusPreview {
+  white-space: pre-line;
+}
+#result .actions #rebirth {
+  flex-basis: 100%;
 }
 #rebirthMenu {
   width: auto;
@@ -624,9 +635,7 @@ main > * {
   #rows {
     gap: 4px;
   }
-  footer {
-    padding-bottom: 5px;
-  }
+
   #skills button {
     font-size: 10px;
   }
@@ -667,5 +676,11 @@ section:has(#return:not([hidden])):has(#toast:not(:empty):not([hidden]))
   }
   #steps {
     margin-top: 1px;
+  }
+}
+
+@media (max-height: 600px) {
+  footer h2 {
+    height: 5cqh;
   }
 }

@@ -59,13 +59,11 @@ for (const id of ['rebirth', 'rebirthMenu']) {
   document.getElementById(id).addEventListener(
     'click',
     () => {
-      const next = BigInt(battle.player.lifetime.rebirths) + 1n
+      const count = BigInt(battle.player.lifetime.rebirths)
+      const before = count * 10n
+      const after = before + 10n
       document.getElementById('bonusPreview').textContent =
-        'Rebirth ' +
-        next +
-        ' grants +10% ATK and Max HP (' +
-        next * 10n +
-        '% total). Enemies gain 6% base ATK and HP per cycle.'
+        `Rebirth ${count + 1n} · Permanent bonuses\nATK +${before}% → +${after}%\nMax HP +${before}% → +${after}%\nEnemies gain 6% base ATK and HP per cycle.`
       confirmation.returnValue = 'cancel'
       confirmation.showModal()
     },
