@@ -6,6 +6,7 @@ import {
   defeatTime,
   raisedAt,
   victoryEnd,
+  victoryArm,
   travelTime,
   recovery,
   attackPhase,
@@ -567,9 +568,15 @@ export class Renderer {
     path(i ? accent : '#fffde5', 0, 22, -78, 17, -74, 20, -71)
     path(accent, 6, -6, -60, 12, -57)
     const win = i ? 0 : this.victory
-    path(body, 8, 4, -53, 17, -38 - win * 18, 30, -44 - win * 30)
-    c.translate(30, -44 - win * 30)
-    c.rotate(-win * 0.54)
+    if (win) {
+      const arm = victoryArm(win, true)
+      path(body, 8, ...arm)
+      c.translate(arm[4], arm[5])
+      c.rotate(-win * 0.57)
+    } else {
+      path(body, 8, 4, -53, 17, -38, 30, -44)
+      c.translate(30, -44)
+    }
     if (spin) {
       c.rotate(phase * 4 * Math.PI)
       c.strokeStyle = '#80efffe0'

@@ -1,4 +1,4 @@
-import { contact } from './motion.mjs'
+import { contact, victoryArm } from './motion.mjs'
 import { color, sword, finish } from './art.mjs'
 
 // Source rectangles in the illustrator's 1254-unit grid. One decoded texture.
@@ -202,15 +202,28 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
     (boss ? 24 : i ? 12 : gear.Helmet ? 44 : 26)
   c.restore()
   // Front shoulder, elbow and rotating weapon share a hand pivot.
-  const handX = 13 + win * 29 + thrust * 22 - prep * 12,
-    handY = -33 - prep * 25 - win * 49 - thrust * 6
-  path('#21152d', i ? 21 : 15, -14, -51, -10, -34, handX, handY)
-  path(i ? '#93b842' : '#484678', i ? 16 : 10, -14, -51, -10, -34, handX, handY)
+  const arm = win ? victoryArm(win) : null
+  const shoulder = arm?.[0] ?? -14
+  const elbowX = arm?.[2] ?? -10
+  const elbowY = arm?.[3] ?? -34
+  const handX = arm?.[4] ?? 13 + thrust * 22 - prep * 12
+  const handY = arm?.[5] ?? -33 - prep * 25 - thrust * 6
+  path('#21152d', i ? 21 : 15, shoulder, -51, elbowX, elbowY, handX, handY)
+  path(
+    i ? '#93b842' : '#484678',
+    i ? 16 : 10,
+    shoulder,
+    -51,
+    elbowX,
+    elbowY,
+    handX,
+    handY,
+  )
   c.save()
   c.translate(handX, handY)
   const angle =
     1.05 -
-    win * 0.98 -
+    win * 1.05 -
     view.guard * 0.34 -
     prep * 1.46 +
     thrust * 0.86 +
