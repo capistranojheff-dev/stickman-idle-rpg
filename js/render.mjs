@@ -1,3 +1,4 @@
+import { forestArt, puppet, releaseForest } from './cartoon.mjs'
 import { cinematic } from './cinematics.mjs'
 import { sword } from './art.mjs'
 import { equipped } from './equipment.mjs'
@@ -12,11 +13,19 @@ export class Renderer {
     this.reset()
   }
   setWeapon(bag) {
+    this.gear = {}
+    for (const slot of ['Helmet', 'Armor', 'Boots']) {
+      const worn = equipped(bag, slot)
+      if (worn) this.gear[slot] = definition(worn.type)
+    }
     const item = equipped(bag, 'Weapon')
     this.weapon = item ? definition(item.type) : null
   }
   resize(battle) {
-    const scale = Math.min(devicePixelRatio, 1.75)
+    const scale = Math.min(
+      devicePixelRatio,
+      battle.player.reduced ? 1.15 : 1.75,
+    )
     const w = (this.canvas.width = Math.max(
       1,
       Math.round(this.canvas.clientWidth * scale),
@@ -26,7 +35,26 @@ export class Renderer {
       Math.round(this.canvas.clientHeight * scale),
     ))
     this.chapter = chapterAt(battle.player.stage)
+    const forest = this.chapter.scene === 'forest' && !battle.player.classic
+    if (!forest) releaseForest()
+    document.body.classList.toggle('cartoon', forest)
+    this.atlas = null
+    this.materials = null
+    for (const bar of this.bars) bar.cartoon = false
     this.bg = landscape(w, h, this.chapter)
+    const surface = this.bg
+    if (forest)
+      forestArt()
+        .then(([atlas, background, materials]) => {
+          if (this.bg !== surface) return
+          this.atlas = atlas
+          this.materials = materials
+          const ctx = surface.getContext('2d')
+          ctx.resetTransform()
+          ctx.drawImage(background, 0, 0, w, h)
+          this.draw(battle, 0, 0)
+        })
+        .catch(() => document.body.classList.remove('cartoon'))
     this.draw(battle, 0, 0)
   }
   reset() {
@@ -55,7 +83,7 @@ export class Renderer {
     if (!i && !skill) this.skill = null
     if (!skill && !burn) this.swing[i] = i ? 0.32 : 0.22
     this.hit[1 - i] = 0.28
-    const x = i ? 115 : 285
+    const x = this.bars[1 - i].x || (i ? 115 : 285)
     this.effects.push({
       x,
       y: 266,
@@ -79,6 +107,7 @@ export class Renderer {
     const { units, intro, warning } = battle
     if (this.chapter !== chapterAt(battle.player.stage))
       return this.resize(battle)
+    this.grunt = units[1].name === 'Shade'
     this.pattern = battle.pattern
     this.reduced = battle.player.reduced
     this.impact = Math.max(0, this.impact - dt / 0.38)
@@ -153,8 +182,12 @@ export class Renderer {
           : boss
             ? this.pattern.reach
             : 87
+    const walk =
+      this.atlas && this.dead < 0 && !this.intro
+        ? Math.max(0, 1 - this.age * 2.5) * 22
+        : 0
     const x =
-      (i ? 296 : 104) +
+      (i ? 296 + walk : 104 - walk) +
       (i ? -1 : 1) * (thrust * reach - prep * 8 - this.hit[i] * 53)
     c.save()
     if (dash) {
@@ -217,6 +250,11 @@ export class Renderer {
         c.fillStyle = color
         c.fill()
       }
+    }
+    if (this.atlas && (!i || boss || this.grunt)) {
+      puppet(this, i, boss, time, phase, thrust, prep, skill, path)
+      c.restore()
+      return
     }
     const body = this.hit[i] > 0.1 && this.hit[i] < 0.22 ? '#ffded7' : ink
     path(body, 9, -24, -3, -10, -19, 0, -33 + bob, 16, -22, 23, -3)

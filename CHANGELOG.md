@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5 — Fantasy Cartoon Visual Overhaul (review prototype)
+
+- Introduce a layered swordsman, Shade and Stage 10 Thorn King in Forgotten Forest. Keep the other enemy models and chapters unchanged for review.
+- Show equipped swords, helmets, breastplates and boots in battle and on the Hero screen. Attach HP bars to the animated poses.
+- Refresh navy and gold panels, skill badges, cooldowns and inventory highlights.
+- Add Low, Medium, High and classic artwork controls beside the gold counter. Reuse save version 7, combat timing, chest eligibility and the existing animation loop.
+
 ## 0.4.1 — Boss Loot and Farming Balance
 
 - Each boss awards one chest per Rebirth cycle. Save version 7 keeps existing gear and pending treasure, including drops earned while farming in 0.4.

@@ -40,7 +40,7 @@ export function drawHealth(c, bars, units, dt) {
     const x = clamp(bar.x, width / 2 + 4, 396 - width / 2)
     let y = clamp(
       bar.y - (unit.boss ? 65 : 55) - (stretch - 1) * height,
-      160,
+      bar.cartoon ? 137 : 160,
       335,
     )
     // Separate labels vertically when fighters cross.
@@ -49,7 +49,10 @@ export function drawHealth(c, bars, units, dt) {
       Math.abs(x - bars[1].center) < (width + bars[1].width) / 2 + 4 &&
       Math.abs(y - bars[1].row) < 52 * stretch
     )
-      y = bars[1].row - 53 * stretch
+      y =
+        bar.cartoon && bars[1].row - 53 * stretch < 125
+          ? bars[1].row + 53 * stretch
+          : bars[1].row - 53 * stretch
     bar.center = x
     bar.row = y
     bar.width = width
