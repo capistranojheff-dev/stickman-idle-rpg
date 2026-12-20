@@ -60,9 +60,10 @@ test('sealed and revealed rewards survive refresh, failed writes, full bag and R
     getItem: () => raw,
     setItem: (key, value) => (raw = value),
   }
-  let p = { ...fresh(), stage: 50, highest: 50, completed: 5 }
+  let p = { ...fresh(), stage: 50, highest: 50, completed: 4 }
   const commit = () => save(p, 0)
   assert.ok(awardChest(p, () => 0.999))
+  p.completed = 5
   const type = p.chest.type
   assert.ok(commit())
   p = load(0).player
@@ -90,13 +91,21 @@ test('sealed and revealed rewards survive refresh, failed writes, full bag and R
   assert.ok(!claimChest(p, commit))
   assert.equal(p.bag.cells.filter((i) => i?.type === type).length, 1)
 })
-test('boss death blocks all attacks and movement until claim, farming earns fresh rewards', () => {
+test('boss death blocks all attacks and movement until claim, replays cannot earn more gear', () => {
   const p = { ...fresh(), stage: 10, highest: 10, level: 6 }
   const b = new Battle(p)
   for (let i = 0; i < 3; i++) {
-    b.tick(1.4)
+    b.tick(2.5)
     b.units[1].life = 1
     b.tick(1)
+    if (i) {
+      b.tick(1.1)
+      assert.ok(!p.chest)
+      assert.equal(p.result.bonus, 0)
+      p.result = null
+      b.reset()
+      continue
+    }
     assert.ok(p.chest)
     const frozen = structuredClone(p)
     b.tick(60)
@@ -106,7 +115,9 @@ test('boss death blocks all attacks and movement until claim, farming earns fres
     openChest(p, ok)
     assert.ok(b.claim(ok))
     assert.ok(!b.claim(ok))
-    if (!i) assert.ok(b.choose('farm'))
+    assert.ok(!b.choose('farm'))
+    p.result = null
+    b.reset()
     assert.equal(p.stage, 10)
   }
 })

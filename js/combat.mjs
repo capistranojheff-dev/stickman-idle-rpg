@@ -1,3 +1,9 @@
+import {
+  redirectFarm,
+  farmStage,
+  bossPattern,
+  introDuration,
+} from './bosses.mjs'
 import { awardChest, claimChest } from './chest.mjs'
 import { skills, autoPriority } from './skills.mjs'
 import { lastStage } from './data.mjs'
@@ -15,6 +21,10 @@ export class Battle {
     this.reset()
   }
   reset() {
+    redirectFarm(this.player)
+    this.pattern = bossPattern(this.player.stage)
+    this.slow = this.burn = this.burnClock = 0
+    this.pendingSkill = null
     this.units = [
       fighter(stats(this.player)),
       fighter(opponent(this.player.stage, this.player.lifetime.rebirths)),
@@ -26,7 +36,7 @@ export class Battle {
     this.warning = false
     this.attacks = 0
     const result = this.player.result
-    this.intro = this.units[1].boss && !result ? 1.3 : 0
+    this.intro = this.units[1].boss && !result ? introDuration : 0
     if (this.player.chest) {
       this.units[1].life = 0
       this.intro = 0
@@ -50,11 +60,8 @@ export class Battle {
         if (p.result?.kind !== 'defeat') return false
         break
       case 'farm':
-        if (!p.result) return false
-        if (p.result.kind === 'defeat') {
-          if (p.stage === 1) return false
-          p.stage--
-        }
+        if (p.result?.kind !== 'defeat' || p.stage === 1) return false
+        p.stage = farmStage(p.stage)
         p.farming = true
         break
       case 'next':
@@ -127,10 +134,22 @@ export class Battle {
     this.casting = skill
     this.busy = skill.duration
     this.player.cooldowns[id] = skill.cooldown
-    this.hit(0, this.units[0].attack * skill.power, false, skill)
+    this.pendingSkill = skill
+    this.emit('cast', { skill })
     return true
   }
-  hit(i, damage, special, skill) {
+  hit(i, damage, special, skill, burn = false) {
+    if (!this.active) return
+    if (i && this.casting?.invulnerable) {
+      this.emit('status', {})
+      return
+    }
+    if (special) {
+      this.slow = this.pattern.slow ?? 0
+      this.burn = this.pattern.burn ?? 0
+      this.burnClock = 0.75
+      this.burnDamage = Math.max(1, Math.round(damage * 0.1))
+    }
     const target = this.units[1 - i]
     const hero = this.units[0]
     const critical = i === 0 && hero.crit > 0 && this.random() * 100 < hero.crit
@@ -139,21 +158,22 @@ export class Battle {
     target.life = Math.max(0, target.life - damage)
     if (!target.life) {
       this.warning = false
-      if (target.boss) {
-        awardChest(this.player, this.random)
+      if (target.boss && awardChest(this.player, this.random)) {
         advance(this.player, true)
       }
       this.delay = 1.05
       this.queued = null
     }
-    this.emit('strike', { i, damage, special, skill, critical })
+    this.emit('strike', { i, damage, special, skill, critical, burn })
     if (!target.life) this.emit('death', { i: 1 - i })
   }
   tick(dt) {
     if (this.player.result || this.player.chest) return
     if (this.intro > 0) {
+      const previous = this.intro
       this.intro = Math.max(0, this.intro - dt)
-      if (!this.intro) this.emit('status', {})
+      if (!this.intro || (previous > 0.55 && this.intro <= 0.55))
+        this.emit('status', {})
       return
     }
     if (this.delay > 0) {
@@ -167,10 +187,26 @@ export class Battle {
       }
       return
     }
+    if (this.slow) {
+      this.slow = Math.max(0, this.slow - dt)
+      if (!this.slow) this.emit('status', {})
+    }
+    if (this.burn && (this.burnClock -= dt) <= 0) {
+      this.burn--
+      this.burnClock += 0.75
+      this.hit(1, this.burnDamage, false, null, true)
+      if (this.delay) return
+    }
     const cd = this.player.cooldowns
     for (const { id } of skills)
       if (cd[id]) cd[id] = cd[id] <= dt + 1e-9 ? 0 : cd[id] - dt
     this.busy = Math.max(0, this.busy - dt)
+    if (this.pendingSkill && this.busy <= this.pendingSkill.duration * 0.6) {
+      const skill = this.pendingSkill
+      this.pendingSkill = null
+      this.hit(0, this.units[0].attack * skill.power, false, skill)
+      if (this.delay) return
+    }
     if (!this.busy) {
       this.casting = null
       const next =
@@ -183,9 +219,9 @@ export class Battle {
     for (let i = 0; i < 2; i++) {
       const a = this.units[i],
         b = this.units[1 - i]
-      a.cooldown -= dt
+      a.cooldown -= !i && this.slow ? dt * 0.7 : dt
       if (!i && this.busy) {
-        a.cooldown = Math.max(0, a.cooldown)
+        a.cooldown = Math.max(0.16, a.cooldown)
         continue
       }
       const special = a.boss && this.attacks % 3 === 2
@@ -199,7 +235,7 @@ export class Battle {
         this.attacks++
         this.warning = false
       }
-      if (!i) this.busy = 0.38
+      if (!i) this.busy = 0.22
       else if (this.casting?.invulnerable) {
         this.emit('status', {})
         continue

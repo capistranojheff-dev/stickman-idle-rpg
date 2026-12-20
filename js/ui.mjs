@@ -67,22 +67,30 @@ export function initUI(battle, onBuy, signal) {
     write(
       get('alert'),
       battle.intro
-        ? chapter.lord + ' approaches'
+        ? battle.intro > 0.55
+          ? 'Boss Approaching'
+          : 'FIGHT'
         : battle.warning
-          ? '⚠ Heavy strike incoming'
-          : '',
+          ? '⚠ ' + battle.pattern.move + ' incoming'
+          : battle.slow
+            ? 'Slowed'
+            : battle.burn
+              ? 'Burning'
+              : '',
     )
     get('alert').classList.toggle('danger', battle.warning)
     get('return').hidden = !!p.chest || !p.farming || Boolean(p.result)
     get('return').disabled = battle.units.some((unit) => !unit.life)
-    get('toast').hidden = Boolean(p.chest || battle.intro || battle.warning)
+    get('toast').hidden = Boolean(
+      p.chest || battle.intro || battle.warning || battle.slow || battle.burn,
+    )
     get('back').hidden = !p.farming
-    write(get('back'), 'Return to Stage ' + p.highest)
+    write(get('back'), 'Return to Adventure')
     write(
       get('return'),
-      unlocked && p.highest > p.stage
+      p.highest > milestone && unlocked && p.highest > p.stage
         ? 'Continue Adventure'
-        : 'Return to Stage ' + p.highest,
+        : 'Return to Adventure',
     )
     result.hidden = !p.result || !!p.chest
     if (previousResult !== p.result) {
@@ -123,7 +131,8 @@ export function initUI(battle, onBuy, signal) {
         get('next').hidden = !clear || final
         get('retry').hidden = get('upgrade').hidden = clear
         get('farm').disabled = !clear && p.stage === 1
-        write(get('farm'), clear ? 'Continue Farming' : 'Farm Previous Stage')
+        get('farm').hidden = clear || p.stage === 1
+        write(get('farm'), 'Farm Previous Stage')
       }
     }
     write(get('level'), 'Lv. ' + p.level)

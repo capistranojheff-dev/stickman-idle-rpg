@@ -30,15 +30,17 @@ for (const [id, level, power, cd] of [
         const { b, player, hits } = setup(level, stage)
         if (stage === 50) {
           assert.equal(b.cast(id), false)
-          b.tick(1.31)
+          b.tick(2.51)
         }
         const [hero, enemy] = b.units
         assert.ok(b.cast(id))
         assert.equal(player.cooldowns[id], cd)
+        assert.equal(enemy.life, enemy.hp)
+        run(b, 0.3)
         assert.equal(enemy.life, enemy.hp - hero.attack * power)
         assert.equal(b.cast(id), false)
         assert.equal(b.cast('spin'), false)
-        run(b, 0.35)
+        run(b, 0.05)
         assert.equal(hits.length, 1)
         assert.equal(b.cast(id), false)
       }
@@ -71,7 +73,7 @@ test('manual tap queues once behind a basic swing', () => {
   assert.ok(b.cast('spin'))
   assert.equal(b.cast('dash'), false)
   assert.equal(hits.length, 1)
-  run(b, 0.4)
+  run(b, 0.46)
   assert.equal(hits.length, 2)
   assert.equal(hits[1].skill.id, 'spin')
 })
@@ -91,7 +93,7 @@ test('automatic priority, mutual exclusion and basic attacks', () => {
 })
 test('no dead targets or cooldown reset on chapter clear and farming', () => {
   const { b, player } = setup(6, 10)
-  b.tick(1.31)
+  b.tick(2.51)
   b.units[1].life = 1
   b.cast('blade')
   assert.equal(b.cast('dash'), false)
@@ -99,14 +101,14 @@ test('no dead targets or cooldown reset on chapter clear and farming', () => {
   assert.equal(player.result.kind, 'clear')
   b.tick(30)
   assert.equal(b.cast('spin'), false)
-  assert.equal(player.cooldowns.blade, 20)
+  assert.equal(player.cooldowns.blade, 18.9)
   assert.ok(!b.choose('farm'))
   assert.ok(openChest(player, () => true))
   assert.ok(b.claim(() => true))
-  assert.ok(b.choose('farm'))
-  assert.ok(b.choose('return'))
+  assert.ok(!b.choose('farm'))
+  assert.ok(b.choose('next'))
   assert.equal(player.stage, 11)
-  assert.equal(player.cooldowns.blade, 20)
+  assert.equal(player.cooldowns.blade, 18.9)
   assert.equal(b.cast('blade'), false)
 })
 test('defeat, retry and reload preserve cooldowns and auto setting', () => {
@@ -145,7 +147,12 @@ test('version 2 migration keeps pending results, stats and unlocked skills', () 
     getItem: () => JSON.stringify({ version: 2, time: 100, player: old }),
   }
   const { player } = load(100)
-  assert.deepEqual(player, { ...old, auto: false, cooldowns })
+  assert.deepEqual(player, {
+    ...old,
+    rewards: { cycle: '0', stages: [10, 20] },
+    auto: false,
+    cooldowns,
+  })
   const b = new Battle(player)
   assert.ok(b.choose('next'))
   assert.ok(b.cast('blade'))

@@ -27,12 +27,17 @@ export const fresh = () => ({
   ...campaign(),
   lifetime: lifetime(),
   bag: starterBag(),
+  rewards: { cycle: '0', stages: [] },
+  reduced: false,
 })
 export function rebirth(p) {
   if (!eligible(p)) return false
   const auto = p.auto
   p.lifetime.rebirths = String(BigInt(p.lifetime.rebirths) + 1n)
-  Object.assign(p, campaign(), { auto })
+  Object.assign(p, campaign(), {
+    auto,
+    rewards: { cycle: p.lifetime.rebirths, stages: [] },
+  })
   return true
 }
 export const required = (p) => 30 + (p.level - 1) * 15

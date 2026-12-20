@@ -1,4 +1,5 @@
-import { validChest } from './chest.mjs'
+import { redirectFarm } from './bosses.mjs'
+import { restoreRewards, validChest } from './chest.mjs'
 import { starterBag, validBag } from './equipment.mjs'
 import { completedChapters, lifetime, unlockExpansion } from './rebirth.mjs'
 import { creditGold } from './currency.mjs'
@@ -6,8 +7,11 @@ import { skills, skillState } from './skills.mjs'
 import { fresh } from './progression.mjs'
 import { offline, stages, lastStage, chapters } from './data.mjs'
 const key = 'stickman-idle-rpg:player',
-  version = 6
+  version = 7
 const migrations = {
+  6(data) {
+    return { ...data, version: 7 }
+  },
   5(data) {
     return { ...data, version: 6 }
   },
@@ -129,6 +133,9 @@ export function load(now = Date.now()) {
       )
     }
     if (p.completed * stages.bossEvery > p.highest) throw Error()
+    restoreRewards(p)
+    p.reduced = p.reduced === true
+    redirectFarm(p)
     unlockExpansion(p)
     creditGold(p, gold)
     return { player: p, gold }

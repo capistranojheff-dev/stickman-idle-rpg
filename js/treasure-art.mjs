@@ -1,10 +1,11 @@
 import { tiers } from './loot.mjs'
-export const landing = 1.45
+export const dropStart = 0.66
+export const landing = dropStart + 0.93
 export const reveal = 1.18
-export function drawChest(c, x, age, opening, rank) {
-  if (age < 0.52) return
-  const fall = Math.min(1, (age - 0.52) / 0.52)
-  const bounce = age - 1.04
+export function drawChest(c, x, age, opening, rank, reduced = false) {
+  if (age < dropStart) return
+  const fall = Math.min(1, (age - dropStart) / 0.52)
+  const bounce = age - dropStart - 0.52
   const y =
     353 -
     157 * (1 - fall * fall) -
@@ -34,7 +35,7 @@ export function drawChest(c, x, age, opening, rank) {
     const t = Math.min(1, opening / reveal)
     c.save()
     c.translate(0, -40)
-    const rays = 6 + rank * 4
+    const rays = reduced ? 4 : 6 + rank * 4
     c.rotate(t * (rank + 1))
     for (let i = 0; i < rays; i++) {
       c.rotate((Math.PI * 2) / rays)

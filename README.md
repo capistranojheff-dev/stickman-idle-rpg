@@ -1,4 +1,4 @@
-# Stickman Idle RPG v0.4 · Boss Treasure Chests, Equipment and Inventory
+# Stickman Idle RPG v0.4.1 · Boss Loot and Farming Balance
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is drawn locally. No installation, build step, account or external assets are required.
@@ -23,11 +23,16 @@ Each fight starts at full health. Every tenth stage ends a chapter. A boss
 warns you before every third hit. Spend gold during combat or after defeat.
 
 - **Chapter Cleared** shows the total rewards, including any first-clear bonus.
-  Next Chapter starts the next stage. Continue Farming repeats the cleared boss.
+  Choose Next Chapter after claiming the chest, or Rebirth Now at the finale.
 - **Defeated** pauses play. Retry the same fight, upgrade while paused, or farm
-  the previous stage. Stage 1 has no earlier stage to farm.
-- **Farming** repeats one stage until you tap Return to resume at the highest
-  unlocked stage. At Stage 50 you can keep farming or replay the final boss.
+  the closest earlier regular stage. Stage 1 has no earlier stage to farm.
+- **Farming** repeats one stage for gold and EXP until you tap Return to Adventure
+  to resume at the highest unlocked stage. Boss stages are skipped.
+
+Boss entrances last 2.5 seconds. Wait for FIGHT to finish before attacking.
+The Frost Giant can slow basic attacks for two seconds and the Ash Tyrant
+can inflict two burn ticks. Tap **FX: Full** in the footer to reduce effects.
+The setting persists across reloads and Rebirth.
 
 ## Equipment and inventory
 
@@ -43,7 +48,7 @@ Use **Lock Item** to protect an item from sale. Unlock it before selling.
 
 ### Free boss chests
 
-Every boss victory, including a farming win, drops one chest on the battlefield.
+Each boss drops one free chest per Rebirth cycle on the battlefield.
 Tap it after it lands, then tap **Claim Item** to continue. The game saves the
 drop at defeat. Returning to the game resumes the same chest or revealed item.
 If all 40 cells are occupied, sell an unlocked, unequipped item in Bag, then
@@ -82,8 +87,7 @@ active combat time and carry over between fights, retries and reloads.
 ## Rebirth
 
 Clear Stage 50 to unlock Rebirth permanently. Each run must clear that stage
-once before claiming its reward. Choose **Rebirth Now** at campaign completion,
-or keep farming and use **Rebirth** beside Hero Upgrades later. Canceling leaves
+once before claiming its reward. Choose **Rebirth Now** at campaign completion. Canceling leaves
 the run intact. Confirming starts at Stage 1, level 1, with campaign gold,
 EXP, upgrades, skills, cooldowns and chapter clears reset. Auto Skill preference,
 lifetime records, gear, inventory and permanent balances survive. Each Rebirth adds 10% of
@@ -102,6 +106,9 @@ progress. If storage is blocked or the save version is unsupported, the game
 can run without saving.
 
 ## Development
+
+- Save version 7 records boss stage IDs against the current Rebirth count. Earlier clears, unlocked stages and outstanding items establish past rewards. Old boss farms move to the previous regular stage after pending treasure is claimed.
+- `js/bosses.mjs` defines attack patterns and farming rules. `js/cinematics.mjs` draws procedural effects during the existing render pass.
 
 - `js/items.mjs` defines slots and starter items. `js/loot.mjs` sets boss weights and stat scaling.
 - `js/chest.mjs` handles opening and claiming. `js/treasure.mjs` connects battlefield input to the single render loop. `js/treasure-art.mjs` and `js/art.mjs` draw the chest and gear.

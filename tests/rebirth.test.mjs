@@ -27,7 +27,12 @@ test('legacy clears unlock Rebirth from farming and pending results without rese
     })
     storage({ version: 3, time: 1, player: old })
     const { player: p } = load(1)
-    assert.deepEqual(p, { ...old, lifetime: { ...lifetime, bestCleared: 50 } })
+    assert.deepEqual(p, {
+      ...old,
+      stage: farming ? 49 : 50,
+      rewards: { cycle: '0', stages: [10, 20, 30, 40, 50] },
+      lifetime: { ...lifetime, bestCleared: 50 },
+    })
     assert.ok(eligible(p))
     assert.ok(new Battle(p).choose('rebirth'))
   }
@@ -58,6 +63,7 @@ test('real boss victories award one reset each and preserve permanent data', () 
     assert.deepEqual(p, {
       ...fresh(),
       bag,
+      rewards: { cycle: String(n), stages: [] },
       auto: true,
       lifetime: {
         rebirths: String(n),
@@ -124,7 +130,7 @@ test('repeat Stage 50 clear repairs stale or missing completion data without awa
     assert.equal(p.gold, 298)
     assert.equal(p.level, 13)
     const battle = new Battle(p)
-    assert.ok(battle.choose('farm'))
+    assert.ok(!battle.choose('farm'))
     assert.ok(eligible(p))
     assert.ok(battle.choose('rebirth'))
     assert.equal(p.lifetime.rebirths, version === 3 ? '1' : '3')
