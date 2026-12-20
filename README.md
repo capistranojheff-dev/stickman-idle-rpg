@@ -1,4 +1,4 @@
-# Stickman Idle RPG v0.3 · Skills and Ultimate Update
+# Stickman Idle RPG v0.3.1 · Rebirth and Dynamic Health Bars
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is drawn locally. No installation, build step, account or external assets are required.
@@ -46,6 +46,17 @@ warning and time the dash near impact. One tap during a basic swing queues a
 cast. Skills hit once and cannot interrupt another skill. Cooldowns count
 active combat time and carry over between fights, retries and reloads.
 
+## Rebirth
+
+Clear Stage 50 to unlock Rebirth permanently. Each run must clear that stage
+once before claiming its reward. Choose **Rebirth Now** at campaign completion,
+or keep farming and use **Rebirth** beside Hero Upgrades later. Canceling leaves
+the run intact. Confirming starts at Stage 1, level 1, with campaign gold,
+EXP, upgrades, skills, cooldowns and chapter clears reset. Auto Skill preference,
+lifetime records and permanent balances survive. Each Rebirth adds 10% of
+base ATK and Max HP, including level and upgrade contributions. Enemies gain
+6% of base ATK and HP. Combat stats round to whole numbers.
+
 ## Saves
 
 See [the changelog](CHANGELOG.md) for chapters and save migration details.
@@ -58,6 +69,18 @@ progress. If storage is blocked or the save version is unsupported, the game
 can run without saving.
 
 ## Development
+
+- `js/rebirth.mjs` separates the Stage 50 milestone from the chapter-derived
+  maximum. Append chapters to the configuration to extend the campaign.
+  Returning players who cleared a former finale can continue to its successor.
+  Only the current scene is drawn. The counter uses an exact decimal string.
+  For counts over nine digits both sides use common scaled combat units.
+- `js/currency.mjs` handles campaign gold. Permanent balances are isolated
+  in lifetime data. There is no purchase or payment flow.
+- `js/health.mjs` caches two name and HP panels and follows head transforms.
+- Update the asset query version in `index.html` and the import map together
+  for releases to avoid mixing stale files. Serve the repository root as before.
+
 
 - `js/data.mjs` defines stats, opponents, stage scaling, upgrades and offline rewards.
 - `js/skills.mjs` defines the skills and defaults. `js/skillbar.mjs` handles touch controls and cooldowns.

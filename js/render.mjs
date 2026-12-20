@@ -1,3 +1,4 @@
+import { healthBar, drawHealth } from './health.mjs'
 import { chapterAt } from './data.mjs'
 import { landscape } from './landscape.mjs'
 export class Renderer {
@@ -22,6 +23,7 @@ export class Renderer {
   }
   reset() {
     this.skill = null
+    this.bars = [healthBar(), healthBar()]
     this.swing = [0, 0]
     this.hit = [0, 0]
     this.dead = -1
@@ -87,7 +89,7 @@ export class Renderer {
         c.strokeStyle = '#341931'
         c.lineWidth = 4
         c.fillStyle = e.color
-        const y = e.y - e.t * 48
+        const y = e.y + 23 - e.t * 48
         c.strokeText('-' + e.damage, e.x, y)
         c.fillText('-' + e.damage, e.x, y)
         c.globalAlpha = 1
@@ -96,6 +98,7 @@ export class Renderer {
         c.fillRect(e.x + e.t * e.dx, e.y + e.t * e.dy + 290 * e.t * e.t, 4, 3)
       }
     }
+    drawHealth(c, this.bars, units, dt)
   }
   fighter(i, time, boss) {
     const c = this.c,
@@ -292,6 +295,11 @@ export class Renderer {
     }
     c.fillStyle = body
     c.beginPath()
+    const matrix = c.getTransform()
+    this.bars[i].x =
+      ((matrix.a * 6 - matrix.c * 76 + matrix.e) * 400) / c.canvas.width
+    this.bars[i].y =
+      ((matrix.b * 6 - matrix.d * 76 + matrix.f) * 440) / c.canvas.height
     c.arc(6, -76, 18, 0, 7)
     c.fill()
     path(i ? accent : '#fffde5', 0, 3, -78, 15, -74, 10, -71)
