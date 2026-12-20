@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2 — Rebirth recovery
+
+- Recover missing chapter counts from saved victories and farming, including repeat Stage 50 clears. Reaching the boss alone does not qualify.
+- Show Rebirth Now above Continue Farming, preview both permanent bonuses before confirmation, and keep the counter and game version visible.
+
 ## 0.3.1 — Skill UI Fix, Rebirth System, and Dynamic Health Bars
 
 - Reserve three compact skill slots and a small Auto Skill toggle above Hero Upgrades. Version static asset URLs for the Pages deployment.

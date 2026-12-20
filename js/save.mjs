@@ -1,4 +1,4 @@
-import { lifetime, unlockExpansion } from './rebirth.mjs'
+import { completedChapters, lifetime, unlockExpansion } from './rebirth.mjs'
 import { creditGold } from './currency.mjs'
 import { skills, skillState } from './skills.mjs'
 import { fresh } from './progression.mjs'
@@ -14,8 +14,11 @@ const migrations = {
       player: {
         ...p,
         lifetime: p.lifetime ?? {
-          ...lifetime(p.completed),
-          bestCleared: Math.max(p.highest - 1, p.completed * stages.bossEvery),
+          ...lifetime(),
+          bestCleared: Math.max(
+            p.highest - 1,
+            completedChapters(p) * stages.bossEvery,
+          ),
         },
       },
     }
@@ -74,7 +77,7 @@ export function load(now = Date.now()) {
       p.stage,
       p.level,
       p.highest,
-      p.completed,
+      p.completed ?? 0,
       p.exp,
       p.gold,
       ...Object.keys(fresh().ranks).map((k) => p.ranks[k]),
@@ -104,6 +107,13 @@ export function load(now = Date.now()) {
     )
       throw Error()
     const gold = earnings(time, now)
+    if (p.completed !== completedChapters(p)) {
+      p.completed = completedChapters(p)
+      p.lifetime.bestCleared = Math.max(
+        p.lifetime.bestCleared,
+        p.completed * stages.bossEvery,
+      )
+    }
     if (p.completed * stages.bossEvery > p.highest) throw Error()
     unlockExpansion(p)
     creditGold(p, gold)

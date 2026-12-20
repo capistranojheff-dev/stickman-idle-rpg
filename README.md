@@ -1,4 +1,4 @@
-# Stickman Idle RPG v0.3.1 · Rebirth and Dynamic Health Bars
+# Stickman Idle RPG v0.3.2 · Rebirth and Dynamic Health Bars
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is drawn locally. No installation, build step, account or external assets are required.

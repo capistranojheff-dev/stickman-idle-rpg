@@ -55,7 +55,7 @@ export function initUI(battle, onBuy, signal) {
     const boss = battle.units[1].boss
     const unlocked = eligible(p)
     const count = p.lifetime.rebirths
-    write(get('cycles'), count === '0' ? '' : '↻ ' + count)
+    write(get('cycles'), 'Rebirths: ' + count)
     get('rebirth').hidden = !unlocked || p.result?.kind !== 'clear'
     get('rebirthMenu').hidden = !unlocked || p.result?.kind === 'clear'
     write(

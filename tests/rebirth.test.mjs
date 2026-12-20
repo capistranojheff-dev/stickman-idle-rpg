@@ -94,3 +94,45 @@ test('counter is exact beyond numeric precision and combat stays finite', () => 
   ])
     assert.ok(Number.isSafeInteger(stat) && stat > 0)
 })
+
+test('repeat Stage 50 clear repairs stale or missing completion data without awarding gold again', () => {
+  for (const version of [3, 4]) {
+    const player = {
+      ...fresh(),
+      stage: 50,
+      highest: 50,
+      completed: 4,
+      level: 13,
+      gold: 298,
+      exp: 102,
+      result: { kind: 'clear', gold: 78, exp: 57, bonus: 0 },
+    }
+    if (version === 3) {
+      delete player.completed
+      delete player.lifetime
+    } else player.lifetime.rebirths = '2'
+    storage({ version, player, time: 1 })
+    const { player: p, readOnly } = load(1)
+    assert.ok(!readOnly)
+    assert.ok(eligible(p))
+    assert.equal(p.completed, 5)
+    assert.equal(p.gold, 298)
+    assert.equal(p.level, 13)
+    const battle = new Battle(p)
+    assert.ok(battle.choose('farm'))
+    assert.ok(eligible(p))
+    assert.ok(battle.choose('rebirth'))
+    assert.equal(p.lifetime.rebirths, version === 3 ? '1' : '3')
+    assert.ok(!battle.choose('rebirth'))
+  }
+})
+test('Stage 50 access and past cycles never substitute for a current victory', () => {
+  const p = { ...fresh(), stage: 50, highest: 50, completed: 4 }
+  assert.ok(!eligible(p))
+  p.lifetime.bestCleared = 50
+  assert.ok(eligible(p))
+  p.lifetime.rebirths = '1'
+  assert.ok(!eligible(p))
+  p.farming = true
+  assert.ok(eligible(p))
+})

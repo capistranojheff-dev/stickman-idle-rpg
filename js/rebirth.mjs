@@ -1,7 +1,19 @@
 import { stages, lastStage } from './data.mjs'
 export const milestone = 50
 export const cleared = (p) => p.completed * stages.bossEvery
-export const eligible = (p) => cleared(p) >= milestone
+// Only this run can qualify. A lifetime record survives Rebirth and cannot
+// establish that the player has earned another one.
+export function completedChapters(p) {
+  const won = p.result?.kind === 'clear' || p.farming
+  const previousClear =
+    p.lifetime?.rebirths === '0' &&
+    p.lifetime.bestCleared >= milestone &&
+    p.highest >= milestone
+  const proven = Math.max(won ? p.stage : 0, previousClear ? milestone : 0)
+  return Math.max(p.completed ?? 0, Math.floor(proven / stages.bossEvery))
+}
+export const eligible = (p) =>
+  completedChapters(p) * stages.bossEvery >= milestone
 export function lifetime(completed = 0) {
   return {
     rebirths: '0',
