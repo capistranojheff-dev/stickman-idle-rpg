@@ -11,6 +11,7 @@ function setup(level = 6, stage = 49) {
   const b = new Battle(player, (event, hit) => {
     if (event === 'strike') hits.push(hit)
   })
+  if (b.arrival) b.tick(b.arrival)
   return { b, player, hits }
 }
 function run(b, seconds) {
@@ -155,5 +156,7 @@ test('version 2 migration keeps pending results, stats and unlocked skills', () 
   })
   const b = new Battle(player)
   assert.ok(b.choose('next'))
+  assert.ok(!b.cast('blade'))
+  b.tick(b.arrival)
   assert.ok(b.cast('blade'))
 })

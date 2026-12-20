@@ -4,6 +4,13 @@ import {
   bossPattern,
   introDuration,
 } from './bosses.mjs'
+import {
+  approachTime,
+  readyTime,
+  travelTime,
+  contact,
+  recovery,
+} from './motion.mjs'
 import { awardChest, claimChest } from './chest.mjs'
 import { skills, autoPriority } from './skills.mjs'
 import { lastStage } from './data.mjs'
@@ -18,9 +25,9 @@ export class Battle {
     this.random = random
     this.player = player
     this.emit = emit
-    this.reset()
+    this.reset(true)
   }
-  reset() {
+  reset(opening = false, walking = false) {
     redirectFarm(this.player)
     this.pattern = bossPattern(this.player.stage)
     this.slow = this.burn = this.burnClock = 0
@@ -41,6 +48,11 @@ export class Battle {
       this.units[1].life = 0
       this.intro = 0
     }
+    this.walking = walking
+    this.arrival =
+      result || this.player.chest || this.intro
+        ? 0
+        : approachTime + (opening ? readyTime : 0)
     if (result) this.units[result.kind === 'clear' ? 1 : 0].life = 0
   }
   claim(commit) {
@@ -109,6 +121,7 @@ export class Battle {
       !this.player.result &&
       !this.delay &&
       !this.intro &&
+      !this.arrival &&
       this.units[0].life > 0 &&
       this.units[1].life > 0
     )
@@ -161,7 +174,7 @@ export class Battle {
       if (target.boss && awardChest(this.player, this.random)) {
         advance(this.player, true)
       }
-      this.delay = 1.05
+      this.delay = !i && !target.boss ? travelTime : 1.05
       this.queued = null
     }
     this.emit('strike', { i, damage, special, skill, critical, burn })
@@ -169,6 +182,11 @@ export class Battle {
   }
   tick(dt) {
     if (this.player.result || this.player.chest) return
+    if (this.arrival > 0) {
+      this.arrival = Math.max(0, this.arrival - dt)
+      if (!this.arrival) this.emit('status', {})
+      return
+    }
     if (this.intro > 0) {
       const previous = this.intro
       this.intro = Math.max(0, this.intro - dt)
@@ -182,7 +200,7 @@ export class Battle {
         const won = this.units[1].life === 0
         const level = this.player.level
         const reward = advance(this.player, won)
-        if (!this.player.result) this.reset()
+        if (!this.player.result) this.reset(false, true)
         this.emit('round', { reward, levelUp: this.player.level > level })
       }
       return
@@ -201,7 +219,10 @@ export class Battle {
     for (const { id } of skills)
       if (cd[id]) cd[id] = cd[id] <= dt + 1e-9 ? 0 : cd[id] - dt
     this.busy = Math.max(0, this.busy - dt)
-    if (this.pendingSkill && this.busy <= this.pendingSkill.duration * 0.6) {
+    if (
+      this.pendingSkill &&
+      this.busy <= this.pendingSkill.duration * (1 - contact)
+    ) {
       const skill = this.pendingSkill
       this.pendingSkill = null
       this.hit(0, this.units[0].attack * skill.power, false, skill)
@@ -235,7 +256,7 @@ export class Battle {
         this.attacks++
         this.warning = false
       }
-      if (!i) this.busy = 0.22
+      if (!i) this.busy = recovery[0]
       else if (this.casting?.invulnerable) {
         this.emit('status', {})
         continue

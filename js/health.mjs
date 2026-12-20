@@ -22,6 +22,7 @@ export function drawHealth(c, bars, units, dt) {
   for (let i = 1; i >= 0; i--) {
     const bar = bars[i],
       unit = units[i]
+    if (bar.fallen) continue
     const width = unit.boss ? 156 : 121,
       height = unit.boss ? 26 : 22
     const ratio = unit.life / unit.hp
@@ -46,6 +47,7 @@ export function drawHealth(c, bars, units, dt) {
     // Separate labels vertically when fighters cross.
     if (
       !i &&
+      !bars[1].fallen &&
       Math.abs(x - bars[1].center) < (width + bars[1].width) / 2 + 4 &&
       Math.abs(y - bars[1].row) < 52 * stretch
     )
