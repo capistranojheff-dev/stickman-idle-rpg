@@ -88,7 +88,7 @@ test('persistence, clock rollback, offline cap, unknown and corrupt saves', () =
   assert.deepEqual(load(0).player, p)
   assert.equal(load(60100).gold, 2)
   assert.equal(load(86400100).player.gold, 480)
-  raw = '{"version":5}'
+  raw = '{"version":6}'
   assert.ok(load().readOnly)
   raw = '{'
   assert.ok(load().readOnly)

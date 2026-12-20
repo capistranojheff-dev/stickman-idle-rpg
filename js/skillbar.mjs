@@ -22,7 +22,7 @@ export function initSkillBar(battle, persist, signal) {
     button.style.setProperty('--tint', skill.color)
     button.title =
       skill.name + ' · ' + skill.power * 100 + '% ATK · ' + skill.cooldown + 's'
-    button.innerHTML = `<svg viewBox="0 0 34 32" aria-hidden="true"><path d="${skill.icon}"/></svg><span></span><b></b>`
+    button.innerHTML = `<svg viewBox="0 0 34 32" aria-hidden="true"><path d="${skill.icon}"/></svg><span>${skill.name}</span><b></b><small>Lv. ${skill.level}</small>`
     button.addEventListener('click', () => battle.cast(skill.id), { signal })
 
     return { button, skill }
@@ -37,9 +37,7 @@ export function initSkillBar(battle, persist, signal) {
       if (locked !== item.locked) {
         item.locked = locked
         button.classList.toggle('locked', locked)
-        button.children[1].textContent = locked
-          ? 'Lv. ' + skill.level
-          : skill.label
+        button.lastElementChild.hidden = !locked
         button.setAttribute(
           'aria-label',
           button.title + (locked ? ' · Unlock at level ' + skill.level : ''),
@@ -49,7 +47,7 @@ export function initSkillBar(battle, persist, signal) {
       if (item.disabled !== disabled) button.disabled = item.disabled = disabled
       if (item.seconds !== seconds) {
         item.seconds = seconds
-        button.lastChild.textContent =
+        button.children[2].textContent =
           seconds < 0 ? 'Queued' : seconds ? seconds + 's' : ''
         button.style.setProperty(
           '--left',

@@ -1,11 +1,19 @@
+import { starterBag, validBag } from './equipment.mjs'
 import { completedChapters, lifetime, unlockExpansion } from './rebirth.mjs'
 import { creditGold } from './currency.mjs'
 import { skills, skillState } from './skills.mjs'
 import { fresh } from './progression.mjs'
 import { offline, stages, lastStage, chapters } from './data.mjs'
 const key = 'stickman-idle-rpg:player',
-  version = 4
+  version = 5
 const migrations = {
+  4(data) {
+    return {
+      ...data,
+      version: 5,
+      player: { ...data.player, bag: data.player.bag ?? starterBag() },
+    }
+  },
   3(data) {
     const p = data.player
     return {
@@ -83,6 +91,7 @@ export function load(now = Date.now()) {
       ...Object.keys(fresh().ranks).map((k) => p.ranks[k]),
     ]
     if (
+      !validBag(p.bag) ||
       !values.every((n) => Number.isSafeInteger(n) && n >= 0) ||
       typeof p.lifetime.rebirths !== 'string' ||
       !/^(0|[1-9][0-9]*)$/.test(p.lifetime.rebirths) ||

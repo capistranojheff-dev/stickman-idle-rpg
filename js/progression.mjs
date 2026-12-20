@@ -1,3 +1,4 @@
+import { starterBag, bonuses } from './equipment.mjs'
 import { campaignWallet, creditGold, spendGold } from './currency.mjs'
 import { lifetime, eligible, scaled } from './rebirth.mjs'
 import { skillState } from './skills.mjs'
@@ -22,7 +23,11 @@ const campaign = () => ({
   ...campaignWallet(),
   ranks: Object.fromEntries(Object.keys(upgrades).map((k) => [k, 0])),
 })
-export const fresh = () => ({ ...campaign(), lifetime: lifetime() })
+export const fresh = () => ({
+  ...campaign(),
+  lifetime: lifetime(),
+  bag: starterBag(),
+})
 export function rebirth(p) {
   if (!eligible(p)) return false
   const auto = p.auto
@@ -32,14 +37,41 @@ export function rebirth(p) {
 }
 export const required = (p) => 30 + (p.level - 1) * 15
 export const cost = (p, k) => upgrades[k].cost + upgrades[k].growth * p.ranks[k]
+export function breakdown(p, previewKey) {
+  const gear = bonuses(p.bag)
+  const rows = {}
+  for (const [key, baseValue] of Object.entries({
+    attack: hero.attack,
+    defense: hero.defense,
+    hp: hero.hp,
+    speed: 100,
+    crit: 0,
+    mult: 150,
+  })) {
+    const u = upgrades[key]
+    const base = baseValue + (u ? Math.floor((p.level - 1) * u.level) : 0)
+    const upgrade = u ? (p.ranks[key] + Number(key === previewKey)) * u.step : 0
+    const raw = base + upgrade
+    const permanent =
+      key === 'attack' || key === 'hp'
+        ? scaled(raw, p.lifetime.rebirths, 10) - raw
+        : 0
+    const equipment = gear[key] ?? 0
+    rows[key] = {
+      base,
+      upgrade,
+      equipment,
+      permanent,
+      total: raw + permanent + equipment,
+    }
+  }
+  return rows
+}
 export function stats(p, previewKey) {
-  const result = { ...hero }
-  for (const [k, u] of Object.entries(upgrades))
-    result[k] +=
-      (p.ranks[k] + Number(k === previewKey)) * u.step +
-      Math.floor((p.level - 1) * u.level)
-  result.attack = scaled(result.attack, p.lifetime.rebirths, 10)
-  result.hp = scaled(result.hp, p.lifetime.rebirths, 10)
+  const rows = breakdown(p, previewKey)
+  const result = {}
+  for (const [k, row] of Object.entries(rows)) result[k] = row.total
+  result.interval = hero.interval / (result.speed / 100)
   return result
 }
 export function buy(p, k) {

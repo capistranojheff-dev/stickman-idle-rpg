@@ -30,7 +30,7 @@ export class Renderer {
     this.age = 0
     this.effects = []
   }
-  event(type, { i, damage, skill }) {
+  event(type, { i, damage, skill, critical }) {
     if (type === 'round') return this.reset()
     if (type === 'death') {
       this.dead = i
@@ -45,8 +45,8 @@ export class Renderer {
       x,
       y: 266,
       t: 0,
-      damage,
-      color: i ? '#ff907c' : (skill?.color ?? '#fff6bb'),
+      damage: critical ? damage + '!' : damage,
+      color: critical ? '#ffce39' : i ? '#ff907c' : (skill?.color ?? '#fff6bb'),
     })
     for (let j = 0; j < 6; j++)
       this.effects.push({

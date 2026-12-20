@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4 — Equipment and Inventory Update
+
+- Add Hero, Battle and Bag navigation. Combat continues in the background. Quest and Shop show Coming Soon.
+- Add six gear slots and six rarities. Inspect, compare, swap or unequip items. Selling requires confirmation and equipped gear cannot be sold.
+- Add 40 bag cells and eight one-time starter items. Save version 5 retains gear and equipped choices through Rebirth. Existing Rebirth counts and campaign progress carry forward.
+- Add basic attack speed and critical hit calculations. Show stat contributions and mark critical damage in gold.
+- Enlarge skill touch targets to at least 48 CSS pixels and display full names, level locks and countdowns.
+
 ## 0.3.2 — Rebirth recovery
 
 - Recover missing chapter counts from saved victories and farming, including repeat Stage 50 clears. Reaching the boss alone does not qualify.
