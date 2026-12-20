@@ -1,3 +1,4 @@
+import { awardChest, claimChest } from './chest.mjs'
 import { skills, autoPriority } from './skills.mjs'
 import { lastStage } from './data.mjs'
 import { stats, opponent, advance, buy, rebirth } from './progression.mjs'
@@ -26,9 +27,20 @@ export class Battle {
     this.attacks = 0
     const result = this.player.result
     this.intro = this.units[1].boss && !result ? 1.3 : 0
+    if (this.player.chest) {
+      this.units[1].life = 0
+      this.intro = 0
+    }
     if (result) this.units[result.kind === 'clear' ? 1 : 0].life = 0
   }
+  claim(commit) {
+    if (!claimChest(this.player, commit)) return false
+    this.reset()
+    this.emit('round', {})
+    return true
+  }
   choose(action) {
+    if (this.player.chest) return false
     const p = this.player
     switch (action) {
       case 'rebirth':
@@ -127,6 +139,10 @@ export class Battle {
     target.life = Math.max(0, target.life - damage)
     if (!target.life) {
       this.warning = false
+      if (target.boss) {
+        awardChest(this.player, this.random)
+        advance(this.player, true)
+      }
       this.delay = 1.05
       this.queued = null
     }
@@ -134,7 +150,7 @@ export class Battle {
     if (!target.life) this.emit('death', { i: 1 - i })
   }
   tick(dt) {
-    if (this.player.result) return
+    if (this.player.result || this.player.chest) return
     if (this.intro > 0) {
       this.intro = Math.max(0, this.intro - dt)
       if (!this.intro) this.emit('status', {})

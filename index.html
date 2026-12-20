@@ -6,8 +6,8 @@
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   />
   <meta name="theme-color" content="#111529" />
-  <title>Stickman Idle RPG v0.4</title>
-  <link rel="stylesheet" href="style.css?v=040" />
+  <title>Stickman Idle RPG v0.4 · Boss Treasure</title>
+  <link rel="stylesheet" href="style.css?v=040t" />
   <link rel="icon" href="data:," />
   <main>
     <header>
@@ -46,6 +46,17 @@
       <div id="toast" role="status"></div>
       <div id="alert" role="status"></div>
       <button id="return" hidden></button>
+      <div id="odds" hidden></div>
+      <button
+        id="chestTarget"
+        aria-label="Tap to open boss treasure"
+        hidden
+      ></button>
+      <div id="treasure" hidden>
+        <div class="prize"></div>
+        <button id="claim">Claim Item</button>
+      </div>
+      <div id="chestError" role="status"></div>
       <div id="result" hidden>
         <article aria-labelledby="outcome">
           <div id="badge" aria-hidden="true">♛</div>
@@ -72,7 +83,9 @@
     <footer>
       <h2>Hero Upgrades <button id="rebirthMenu" hidden>Rebirth</button></h2>
       <div id="rows"></div>
-      <div id="release"><span id="cycles"></span><span>Version 0.4</span></div>
+      <div id="release">
+        <span id="cycles"></span><span>Version 0.4 · Boss Treasure</span>
+      </div>
     </footer>
     <div id="panel" hidden></div>
     <nav aria-label="Game screens"></nav>
@@ -100,23 +113,28 @@
   <script type="importmap">
     {
       "imports": {
-        "./js/items.mjs": "./js/items.mjs?v=040",
-        "./js/equipment.mjs": "./js/equipment.mjs?v=040",
-        "./js/screens.mjs": "./js/screens.mjs?v=040",
-        "./js/combat.mjs": "./js/combat.mjs?v=040",
-        "./js/currency.mjs": "./js/currency.mjs?v=040",
-        "./js/data.mjs": "./js/data.mjs?v=040",
-        "./js/health.mjs": "./js/health.mjs?v=040",
-        "./js/landscape.mjs": "./js/landscape.mjs?v=040",
-        "./js/progression.mjs": "./js/progression.mjs?v=040",
-        "./js/rebirth.mjs": "./js/rebirth.mjs?v=040",
-        "./js/render.mjs": "./js/render.mjs?v=040",
-        "./js/save.mjs": "./js/save.mjs?v=040",
-        "./js/skillbar.mjs": "./js/skillbar.mjs?v=040",
-        "./js/skills.mjs": "./js/skills.mjs?v=040",
-        "./js/ui.mjs": "./js/ui.mjs?v=040"
+        "./js/loot.mjs": "./js/loot.mjs?v=040t",
+        "./js/art.mjs": "./js/art.mjs?v=040t",
+        "./js/chest.mjs": "./js/chest.mjs?v=040t",
+        "./js/treasure.mjs": "./js/treasure.mjs?v=040t",
+        "./js/treasure-art.mjs": "./js/treasure-art.mjs?v=040t",
+        "./js/items.mjs": "./js/items.mjs?v=040t",
+        "./js/equipment.mjs": "./js/equipment.mjs?v=040t",
+        "./js/screens.mjs": "./js/screens.mjs?v=040t",
+        "./js/combat.mjs": "./js/combat.mjs?v=040t",
+        "./js/currency.mjs": "./js/currency.mjs?v=040t",
+        "./js/data.mjs": "./js/data.mjs?v=040t",
+        "./js/health.mjs": "./js/health.mjs?v=040t",
+        "./js/landscape.mjs": "./js/landscape.mjs?v=040t",
+        "./js/progression.mjs": "./js/progression.mjs?v=040t",
+        "./js/rebirth.mjs": "./js/rebirth.mjs?v=040t",
+        "./js/render.mjs": "./js/render.mjs?v=040t",
+        "./js/save.mjs": "./js/save.mjs?v=040t",
+        "./js/skillbar.mjs": "./js/skillbar.mjs?v=040t",
+        "./js/skills.mjs": "./js/skills.mjs?v=040t",
+        "./js/ui.mjs": "./js/ui.mjs?v=040t"
       }
     }
   </script>
-  <script type="module" src="js/main.mjs?v=040"></script>
+  <script type="module" src="js/main.mjs?v=040t"></script>
 </html>

@@ -1,3 +1,4 @@
+import { openChest } from '../js/chest.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Battle } from '../js/combat.mjs'
@@ -99,6 +100,9 @@ test('no dead targets or cooldown reset on chapter clear and farming', () => {
   b.tick(30)
   assert.equal(b.cast('spin'), false)
   assert.equal(player.cooldowns.blade, 20)
+  assert.ok(!b.choose('farm'))
+  assert.ok(openChest(player, () => true))
+  assert.ok(b.claim(() => true))
   assert.ok(b.choose('farm'))
   assert.ok(b.choose('return'))
   assert.equal(player.stage, 11)

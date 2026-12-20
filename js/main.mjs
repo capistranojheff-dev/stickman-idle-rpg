@@ -1,3 +1,4 @@
+import { treasure } from './treasure.mjs'
 import { initScreens } from './screens.mjs'
 import { creditGold } from './currency.mjs'
 import { initSkillBar } from './skillbar.mjs'
@@ -32,7 +33,11 @@ function persist() {
 }
 const battle = new Battle(state.player, (type, data) => {
   if (type !== 'status') view.event(type, data)
-  if (data.skill) persist()
+  if (data.skill || (type === 'strike' && battle.player.chest)) persist()
+  if (type === 'round' || (type === 'strike' && battle.player.chest)) {
+    drop.sync()
+    screens.round()
+  }
   if (type === 'round') {
     const r = data.reward
     toast.textContent = ''
@@ -43,10 +48,9 @@ const battle = new Battle(state.player, (type, data) => {
     persist()
   }
   if (type !== 'death') update()
-  if (type === 'round') screens.round()
 })
 const updateSkills = initSkillBar(battle, persist, signal)
-const update = initUI(
+const updateUI = initUI(
   battle,
   (key) => {
     if (!battle.upgrade(key)) return
@@ -60,7 +64,13 @@ for (const action of ['next', 'farm', 'retry', 'return']) {
     .getElementById(action)
     .addEventListener('click', () => battle.choose(action), { signal })
 }
+function update() {
+  updateUI()
+  view.setWeapon(battle.player.bag)
+  drop.refreshSpace()
+}
 const screens = initScreens(battle, update, persist, signal)
+const drop = treasure(battle, view, persist, screens, signal)
 const confirmation = document.getElementById('confirmRebirth')
 for (const id of ['rebirth', 'rebirthMenu']) {
   document.getElementById(id).addEventListener(
@@ -95,7 +105,10 @@ function loop(now) {
   if (confirmation.open) return
   battle.tick(dt)
   updateSkills()
-  if (!battle.player.result) view.draw(battle, elapsed, dt)
+  if (!drop.revealed && (!battle.player.result || battle.player.chest)) {
+    view.draw(battle, elapsed, dt)
+    drop.draw(dt)
+  }
   if (sinceSave >= 10) persist()
 }
 function pause() {

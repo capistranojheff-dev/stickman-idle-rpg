@@ -57,7 +57,8 @@ export function initUI(battle, onBuy, signal) {
     const count = p.lifetime.rebirths
     write(get('cycles'), 'Rebirths: ' + count)
     get('rebirth').hidden = !unlocked || p.result?.kind !== 'clear'
-    get('rebirthMenu').hidden = !unlocked || p.result?.kind === 'clear'
+    get('rebirthMenu').hidden =
+      !!p.chest || !unlocked || p.result?.kind === 'clear'
     write(
       get('next'),
       p.stage >= milestone ? 'Continue Adventure' : 'Next Chapter',
@@ -72,9 +73,9 @@ export function initUI(battle, onBuy, signal) {
           : '',
     )
     get('alert').classList.toggle('danger', battle.warning)
-    get('return').hidden = !p.farming || Boolean(p.result)
+    get('return').hidden = !!p.chest || !p.farming || Boolean(p.result)
     get('return').disabled = battle.units.some((unit) => !unit.life)
-    get('toast').hidden = Boolean(battle.intro || battle.warning)
+    get('toast').hidden = Boolean(p.chest || battle.intro || battle.warning)
     get('back').hidden = !p.farming
     write(get('back'), 'Return to Stage ' + p.highest)
     write(
@@ -83,9 +84,10 @@ export function initUI(battle, onBuy, signal) {
         ? 'Continue Adventure'
         : 'Return to Stage ' + p.highest,
     )
+    result.hidden = !p.result || !!p.chest
     if (previousResult !== p.result) {
       previousResult = p.result
-      result.hidden = !p.result
+
       result.classList.remove('compact')
       if (p.result) {
         const clear = p.result.kind === 'clear',

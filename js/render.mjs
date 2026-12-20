@@ -1,3 +1,6 @@
+import { sword } from './art.mjs'
+import { equipped } from './equipment.mjs'
+import { definition } from './loot.mjs'
 import { healthBar, drawHealth } from './health.mjs'
 import { chapterAt } from './data.mjs'
 import { landscape } from './landscape.mjs'
@@ -6,6 +9,10 @@ export class Renderer {
     this.canvas = canvas
     this.c = canvas.getContext('2d', { alpha: false })
     this.reset()
+  }
+  setWeapon(bag) {
+    const item = equipped(bag, 'Weapon')
+    this.weapon = item ? definition(item.type) : null
   }
   resize(battle) {
     const scale = Math.min(devicePixelRatio, 1.75)
@@ -73,6 +80,8 @@ export class Renderer {
     for (let i = 0; i < 2; i++) {
       this.swing[i] = Math.max(0, this.swing[i] - dt)
       this.hit[i] = Math.max(0, this.hit[i] - dt)
+      if (i && battle.player.chest && (this.dead !== 1 || this.age > 0.64))
+        continue
       this.fighter(i, time, units[i].boss)
     }
     for (let j = this.effects.length - 1; j >= 0; j--) {
@@ -98,7 +107,7 @@ export class Renderer {
         c.fillRect(e.x + e.t * e.dx, e.y + e.t * e.dy + 290 * e.t * e.t, 4, 3)
       }
     }
-    drawHealth(c, this.bars, units, dt)
+    if (!battle.player.chest) drawHealth(c, this.bars, units, dt)
   }
   fighter(i, time, boss) {
     const c = this.c,
@@ -324,6 +333,11 @@ export class Renderer {
       c.fill()
     }
     c.rotate(0.57 + thrust * 1.55 - Math.sin(phase * 6.28) * 0.56)
+    if (!i && this.weapon) {
+      sword(path, this.weapon)
+      c.restore()
+      return
+    }
     path('#361e30', 6, 0, 9, 0, -16)
     path(ink, 0, -7, -10, -5, -60, 0, -75, 6, -60, 7, -10)
     path(i ? accent : '#fffdec', 0, -5, -11, -4, -59, 0, -71, 4, -59, 5, -11)
