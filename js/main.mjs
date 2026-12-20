@@ -1,3 +1,4 @@
+import { initScreens } from './screens.mjs'
 import { creditGold } from './currency.mjs'
 import { initSkillBar } from './skillbar.mjs'
 import { Battle } from './combat.mjs'
@@ -22,8 +23,12 @@ function message(text) {
   messageTime = 2.25
 }
 function persist() {
-  if (state.readOnly || !save(battle.player)) message('Saving unavailable')
+  if (state.readOnly || !save(battle.player)) {
+    message('Saving unavailable')
+    return false
+  }
   sinceSave = 0
+  return true
 }
 const battle = new Battle(state.player, (type, data) => {
   if (type !== 'status') view.event(type, data)
@@ -38,6 +43,7 @@ const battle = new Battle(state.player, (type, data) => {
     persist()
   }
   if (type !== 'death') update()
+  if (type === 'round') screens.round()
 })
 const updateSkills = initSkillBar(battle, persist, signal)
 const update = initUI(
@@ -54,6 +60,7 @@ for (const action of ['next', 'farm', 'retry', 'return']) {
     .getElementById(action)
     .addEventListener('click', () => battle.choose(action), { signal })
 }
+const screens = initScreens(battle, update, persist, signal)
 const confirmation = document.getElementById('confirmRebirth')
 for (const id of ['rebirth', 'rebirthMenu']) {
   document.getElementById(id).addEventListener(

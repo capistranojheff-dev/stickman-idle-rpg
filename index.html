@@ -6,8 +6,8 @@
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   />
   <meta name="theme-color" content="#111529" />
-  <title>Stickman Idle RPG v0.3.2</title>
-  <link rel="stylesheet" href="style.css?v=032" />
+  <title>Stickman Idle RPG v0.4</title>
+  <link rel="stylesheet" href="style.css?v=040" />
   <link rel="icon" href="data:," />
   <main>
     <header>
@@ -72,11 +72,12 @@
     <footer>
       <h2>Hero Upgrades <button id="rebirthMenu" hidden>Rebirth</button></h2>
       <div id="rows"></div>
-      <div id="release">
-        <span id="cycles"></span><span>Version 0.3.2</span>
-      </div>
+      <div id="release"><span id="cycles"></span><span>Version 0.4</span></div>
     </footer>
+    <div id="panel" hidden></div>
+    <nav aria-label="Game screens"></nav>
   </main>
+  <dialog id="itemDialog" aria-labelledby="itemName"></dialog>
   <aside>Rotate your device to portrait to play.</aside>
   <dialog id="confirmRebirth" aria-labelledby="rebirthTitle">
     <h2 id="rebirthTitle">Rebirth</h2>
@@ -87,9 +88,9 @@
       clears for this run.
     </p>
     <p>
-      Keep lifetime achievements, permanent bonuses, the Rebirth unlock,
-      permanent balances and Auto Skill settings. Clear Stage 50 again for the
-      next Rebirth.
+      Keep inventory, equipped gear, lifetime achievements, permanent bonuses,
+      the Rebirth unlock, permanent balances and Auto Skill settings. Clear
+      Stage 50 again for the next Rebirth.
     </p>
     <form method="dialog">
       <button value="cancel" autofocus>Cancel</button
@@ -99,20 +100,23 @@
   <script type="importmap">
     {
       "imports": {
-        "./js/combat.mjs": "./js/combat.mjs?v=032",
-        "./js/currency.mjs": "./js/currency.mjs?v=032",
-        "./js/data.mjs": "./js/data.mjs?v=032",
-        "./js/health.mjs": "./js/health.mjs?v=032",
-        "./js/landscape.mjs": "./js/landscape.mjs?v=032",
-        "./js/progression.mjs": "./js/progression.mjs?v=032",
-        "./js/rebirth.mjs": "./js/rebirth.mjs?v=032",
-        "./js/render.mjs": "./js/render.mjs?v=032",
-        "./js/save.mjs": "./js/save.mjs?v=032",
-        "./js/skillbar.mjs": "./js/skillbar.mjs?v=032",
-        "./js/skills.mjs": "./js/skills.mjs?v=032",
-        "./js/ui.mjs": "./js/ui.mjs?v=032"
+        "./js/items.mjs": "./js/items.mjs?v=040",
+        "./js/equipment.mjs": "./js/equipment.mjs?v=040",
+        "./js/screens.mjs": "./js/screens.mjs?v=040",
+        "./js/combat.mjs": "./js/combat.mjs?v=040",
+        "./js/currency.mjs": "./js/currency.mjs?v=040",
+        "./js/data.mjs": "./js/data.mjs?v=040",
+        "./js/health.mjs": "./js/health.mjs?v=040",
+        "./js/landscape.mjs": "./js/landscape.mjs?v=040",
+        "./js/progression.mjs": "./js/progression.mjs?v=040",
+        "./js/rebirth.mjs": "./js/rebirth.mjs?v=040",
+        "./js/render.mjs": "./js/render.mjs?v=040",
+        "./js/save.mjs": "./js/save.mjs?v=040",
+        "./js/skillbar.mjs": "./js/skillbar.mjs?v=040",
+        "./js/skills.mjs": "./js/skills.mjs?v=040",
+        "./js/ui.mjs": "./js/ui.mjs?v=040"
       }
     }
   </script>
-  <script type="module" src="js/main.mjs?v=032"></script>
+  <script type="module" src="js/main.mjs?v=040"></script>
 </html>

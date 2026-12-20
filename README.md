@@ -1,4 +1,4 @@
-# Stickman Idle RPG v0.3.2 · Rebirth and Dynamic Health Bars
+# Stickman Idle RPG v0.4 · Equipment and Inventory Update
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is drawn locally. No installation, build step, account or external assets are required.
@@ -29,6 +29,26 @@ warns you before every third hit. Spend gold during combat or after defeat.
 - **Farming** repeats one stage until you tap Return to resume at the highest
   unlocked stage. At Stage 50 you can keep farming or replay the final boss.
 
+## Equipment and inventory
+
+Open **Bag** to inspect the eight starter items. Each new or upgraded save
+receives one set, initially unequipped. Select an item to compare its bonus
+against your current gear. Equipping a replacement leaves both items in
+their original cells. The 40 slots include equipped items.
+
+Open **Hero** for the six equipment slots and a breakdown of total stats.
+Select a worn item to unequip it, or an empty slot to open the bag. You can
+sell unequipped gear for campaign gold after confirmation. Sales are permanent.
+This version has no item drops or replacement gear.
+
+- Weapons, helmets and armor add flat Attack, Defense and Max HP after Rebirth bonuses.
+- Boots increase basic attacks per second. Skill cooldowns are unchanged.
+- Rings add critical chance. Critical damage starts at 150% and necklaces add
+  percentage points. Basic attacks and skills each roll once per hit.
+
+Combat continues while you browse. A dot on Battle indicates a pending result.
+Quest and Shop are placeholders.
+
 ## Skills
 
 Tap a skill between the battlefield and upgrades. Unlocks follow your current
@@ -53,7 +73,7 @@ once before claiming its reward. Choose **Rebirth Now** at campaign completion,
 or keep farming and use **Rebirth** beside Hero Upgrades later. Canceling leaves
 the run intact. Confirming starts at Stage 1, level 1, with campaign gold,
 EXP, upgrades, skills, cooldowns and chapter clears reset. Auto Skill preference,
-lifetime records and permanent balances survive. Each Rebirth adds 10% of
+lifetime records, gear, inventory and permanent balances survive. Each Rebirth adds 10% of
 base ATK and Max HP, including level and upgrade contributions. Enemies gain
 6% of base ATK and HP. Combat stats round to whole numbers.
 
@@ -69,6 +89,13 @@ progress. If storage is blocked or the save version is unsupported, the game
 can run without saving.
 
 ## Development
+
+- `js/items.mjs` defines slots, rarities, icons and starter items.
+- `js/equipment.mjs` manages the fixed-capacity bag, unique IDs and equipped bonuses.
+  Check the return value of `addItem` before consuming a future reward.
+- `js/screens.mjs` handles navigation, item inspection and the hero stat breakdown.
+- Save version 5 adds the bag during migration from version 4. An empty bag is valid.
+
 
 - `js/rebirth.mjs` separates the Stage 50 milestone from the chapter-derived
   maximum. Append chapters to the configuration to extend the campaign.
@@ -98,7 +125,7 @@ can run without saving.
 
 Run `node --test` with Node.js 20 or newer. No packages are needed.
 Tests cover automatic combat, defeat, progression through all five chapters,
-purchases, save round trips, invalid saves and the offline cap.
+skills, inventory operations, critical hits, attack speed, Rebirth, save migrations and the offline cap.
 
 For browser checks, test portrait sizes starting at 320 × 568, then rotate a
 touch device. Check that the controls fit and no horizontal scrolling occurs.

@@ -16,7 +16,8 @@ function amount(n) {
 }
 export function drawHealth(c, bars, units, dt) {
   const aspect = (c.canvas.height * 400) / (440 * c.canvas.width)
-  const font = clamp(13 / aspect, 14, 21)
+  const stretch = clamp(0.83 / aspect, 1, 1.58)
+  const font = clamp(14 / (aspect * stretch), 14, 18)
 
   for (let i = 1; i >= 0; i--) {
     const bar = bars[i],
@@ -37,14 +38,18 @@ export function drawHealth(c, bars, units, dt) {
       bar.trail = Math.max(bar.ratio, bar.trail - dt * bar.trailSpeed)
     bar.trail = Math.max(bar.trail, bar.ratio)
     const x = clamp(bar.x, width / 2 + 4, 396 - width / 2)
-    let y = clamp(bar.y - (unit.boss ? 65 : 55), 168, 335)
+    let y = clamp(
+      bar.y - (unit.boss ? 65 : 55) - (stretch - 1) * height,
+      160,
+      335,
+    )
     // Separate labels vertically when fighters cross.
     if (
       !i &&
       Math.abs(x - bars[1].center) < (width + bars[1].width) / 2 + 4 &&
-      Math.abs(y - bars[1].row) < 55
+      Math.abs(y - bars[1].row) < 52 * stretch
     )
-      y = bars[1].row - 56
+      y = bars[1].row - 53 * stretch
     bar.center = x
     bar.row = y
     bar.width = width
@@ -62,7 +67,13 @@ export function drawHealth(c, bars, units, dt) {
       bar.damage = bar.trail
       paint(bar, unit, i, width, height, font)
     }
-    c.drawImage(bar.image, x - width / 2 - 2, y - 32, width + 4, height + 34)
+    c.drawImage(
+      bar.image,
+      x - width / 2 - 2,
+      y - 32 * stretch,
+      width + 4,
+      (height + 34) * stretch,
+    )
   }
 }
 function paint(bar, unit, i, width, height, font) {

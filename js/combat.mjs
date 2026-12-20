@@ -7,7 +7,8 @@ const fighter = (attributes) => ({
   cooldown: attributes.interval,
 })
 export class Battle {
-  constructor(player, emit = () => {}) {
+  constructor(player, emit = () => {}, random = Math.random) {
+    this.random = random
     this.player = player
     this.emit = emit
     this.reset()
@@ -62,10 +63,24 @@ export class Battle {
     this.emit('round', {})
     return true
   }
+  refreshGear() {
+    const unit = this.units[0],
+      next = stats(this.player)
+    // Retain the fraction of this attack already charged and never heal by swapping armor.
+    unit.cooldown *= next.interval / unit.interval
+    if (unit.hp !== next.hp) {
+      unit.healthFraction ??= unit.life / unit.hp
+      unit.life = unit.life
+        ? Math.max(1, Math.round(unit.healthFraction * next.hp))
+        : 0
+    }
+    Object.assign(unit, next)
+  }
   upgrade(key) {
     if (!buy(this.player, key)) return false
     const unit = this.units[0],
       next = stats(this.player)
+    if (unit.hp !== next.hp) unit.healthFraction = null
     if (unit.life) unit.life += next.hp - unit.hp
     Object.assign(unit, next)
     return true
@@ -105,13 +120,17 @@ export class Battle {
   }
   hit(i, damage, special, skill) {
     const target = this.units[1 - i]
+    const hero = this.units[0]
+    const critical = i === 0 && hero.crit > 0 && this.random() * 100 < hero.crit
+    if (critical) damage = Math.round((damage * hero.mult) / 100)
+    target.healthFraction = null
     target.life = Math.max(0, target.life - damage)
     if (!target.life) {
       this.warning = false
       this.delay = 1.05
       this.queued = null
     }
-    this.emit('strike', { i, damage, special, skill })
+    this.emit('strike', { i, damage, special, skill, critical })
     if (!target.life) this.emit('death', { i: 1 - i })
   }
   tick(dt) {
