@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3.2 — Voice Quality and Audio Improvements
+
+- Replace the previous voice bank with a male hero and five distinct English boss voices. Preserve the boss scripts, captions and Skip Intro.
+- Add three swing grunts and two pain responses. Space reactions apart and prioritize named skill calls and the victory cheer.
+- Restore audio preferences at startup, prioritize the current score, reuse cached compressed files and start decoding on the first permitted gesture.
+- Keep the existing music, effects, character animation, save schema and gameplay.
+
 ## 0.5.3.1 — Character Voice Acting and Boss Dialogue
 
 - Add English hero calls for skills, defeat, Rebirth and the approved victory animation, with alternate skill takes and a shared cooldown.

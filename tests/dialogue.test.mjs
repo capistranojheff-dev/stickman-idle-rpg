@@ -132,3 +132,41 @@ test('automatic transitions let a call finish without covering defeat controls',
   for (let i = 0; i < 30; i++) tick()
   assert.equal(dialogue.line, null)
 })
+
+test('grunts rotate, share a rate limit, and yield to skills and victory', (t) => {
+  const { sound, dialogue, caption } = setup(t, 1)
+  const active = new Set()
+  sound.context = {
+    state: 'running',
+    createBufferSource: () => ({
+      connect() {},
+      start() {
+        active.add(this)
+      },
+      stop() {
+        active.delete(this)
+      },
+    }),
+  }
+  dialogue.hero = {}
+  dialogue.heroRequest = Promise.resolve()
+  dialogue.react('attack')
+  assert.equal(dialogue.line, heroLines.hah)
+  assert.ok(caption.hidden)
+  dialogue.tick(1.1)
+  dialogue.react('hurt')
+  assert.equal(dialogue.line, null)
+  dialogue.tick(2.2)
+  dialogue.react('hurt')
+  assert.equal(dialogue.line, heroLines.ugh)
+  dialogue.skill('dash')
+  assert.equal(dialogue.line.text, 'Shadow Dash!')
+  dialogue.react('attack')
+  assert.equal(dialogue.line, heroLines.dash)
+  dialogue.say('victory')
+  assert.equal(dialogue.line.text, 'YEAHHH! We did it!')
+  assert.equal(active.size, 1)
+  dialogue.tick(5)
+  dialogue.react('attack')
+  assert.equal(dialogue.line, heroLines.yah)
+})

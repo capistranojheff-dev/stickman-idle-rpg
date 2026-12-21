@@ -50,6 +50,7 @@ export class GameAudio {
     this.settings = preferences(saved)
     this.voices = new Map()
     this.track = null
+    this.warm = new Map()
     this.round()
     for (const name of Object.keys(this.settings)) {
       const input = document.getElementById('sound-' + name)
@@ -76,11 +77,25 @@ export class GameAudio {
         { signal },
       )
     }
-    for (const event of ['pointerup', 'keydown', 'click'])
-      document.addEventListener(event, () => this.unlock(), {
-        capture: true,
-        signal,
-      })
+    for (const event of [
+      'pointerdown',
+      'pointerup',
+      'touchend',
+      'keydown',
+      'click',
+    ])
+      document.addEventListener(
+        event,
+        (e) => {
+          // Touch activation belongs to release. Mouse activation begins on press.
+          if (e.type === 'pointerdown' && e.pointerType !== 'mouse') return
+          this.unlock()
+        },
+        {
+          capture: true,
+          signal,
+        },
+      )
     signal.addEventListener(
       'abort',
       () => {
@@ -127,7 +142,12 @@ export class GameAudio {
     }
     if (this.failed) this.select(null)
     if (this.context.state !== 'running') this.context.resume().catch(() => {})
-    if (!this.bank && !this.loading) {
+    if (this.battle) this.score(this.battle)
+    if (
+      !this.bank &&
+      !this.loading &&
+      (this.settings.effects || this.settings.music)
+    ) {
       this.loading = true
       this.load('effects')
         .then((bank) => {
@@ -139,12 +159,45 @@ export class GameAudio {
         })
     }
   }
-  async load(name, signal) {
+  // Prime compressed bytes only. No playback context exists before activation.
+  prime(battle) {
+    this.battle = battle
+    const previous = this.warm
+    this.warm = new Map()
+    if (this.context || this.settings.mute || document.hidden) return
+    const preload = (name, priority = 'auto') => {
+      this.warm.set(
+        name,
+        previous.get(name) ??
+          this.fetchBytes(name, undefined, priority).catch(() => null),
+      )
+    }
+    const track = this.currentTrack(battle)
+    if (track) preload(track, 'high')
+    if (this.settings.effects || this.settings.music) preload('effects')
+    if (this.settings.voice && this.settings.voices) {
+      if (battle.intro > 0.55)
+        preload('voice/' + chapterAt(battle.player.stage).scene)
+      preload('voice/hero')
+    }
+  }
+  async fetchBytes(name, signal, priority = 'auto') {
     const url = new URL('../assets/audio/' + name + '.ogg', import.meta.url)
     url.search = new URL(import.meta.url).search
-    const response = await fetch(url, { signal })
+    const response = await fetch(url, {
+      signal,
+      priority,
+      cache: 'force-cache',
+    })
     if (!response.ok) throw new Error('Audio unavailable')
-    return this.context.decodeAudioData(await response.arrayBuffer())
+    return response.arrayBuffer()
+  }
+  async load(name, signal) {
+    const pending = this.warm.get(name)
+    this.warm.delete(name)
+    const bytes = (await pending) ?? (await this.fetchBytes(name, signal))
+    if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError')
+    return this.context.decodeAudioData(bytes)
   }
   pause() {
     this.context?.suspend().catch(() => {})
@@ -219,13 +272,20 @@ export class GameAudio {
     else if (type === 'strike' && !data.burn)
       this.play(data.critical ? 'critical' : 'impact')
   }
-  score(battle) {
+  currentTrack(battle) {
     const p = battle.player
-    if (!this.context) return
+
     const [hero, enemy] = battle.units
     const stopped =
       p.result || p.chest || !hero.life || (enemy.boss && !enemy.life)
-    this.select(stopped ? null : enemy.boss ? 'boss' : chapterAt(p.stage).scene)
+    if (stopped) return null
+    const name = enemy.boss ? 'boss' : chapterAt(p.stage).scene
+    if ((!this.settings.music || this.settings.mute) && this.track !== name)
+      return null
+    return name
+  }
+  score(battle) {
+    if (this.context) this.select(this.currentTrack(battle))
   }
   frame(battle, view, time) {
     this.score(battle)
@@ -252,8 +312,10 @@ export class GameAudio {
         this.phase[i] < contact * 0.34 &&
         phase >= contact * 0.34 &&
         phase <= contact
-      )
+      ) {
         this.play('swing')
+        if (!i) this.onSwing?.()
+      }
       this.phase[i] = phase
     }
     // Feet touch down at zero crossings of the walking pose.

@@ -143,3 +143,43 @@ test('animation edges trigger one roar, swing, impact and celebration without re
   draw()
   assert.deepEqual(heard, ['roar', 'swing', 'critical', 'victory'])
 })
+
+test('preparing a chapter reuses compressed data without starting playback', async (t) => {
+  const { audio, starts } = mixer()
+  const ctx = audio.context
+  audio.context = null
+  audio.warm = new Map()
+  globalThis.document = { hidden: false }
+  t.after(() => delete globalThis.document)
+  const fetched = []
+  audio.fetchBytes = async (name, signal, priority) => {
+    fetched.push([name, priority])
+    return name
+  }
+  const battle = {
+    player: { stage: 1 },
+    units: [{ life: 1 }, { life: 1 }],
+    intro: 0,
+  }
+  audio.prime(battle)
+  audio.prime(battle)
+  assert.deepEqual(fetched, [
+    ['forest', 'high'],
+    ['effects', 'auto'],
+    ['voice/hero', 'auto'],
+  ])
+  assert.equal(starts.length, 0)
+  assert.equal(audio.context, null)
+  battle.units[1].boss = true
+  battle.intro = 2.5
+  audio.prime(battle)
+  assert.deepEqual(fetched.slice(3), [
+    ['boss', 'high'],
+    ['voice/forest', 'auto'],
+  ])
+  assert.equal(audio.warm.has('forest'), false)
+  audio.context = ctx
+  ctx.decodeAudioData = async (x) => x
+  assert.equal(await audio.load('boss'), 'boss')
+  assert.equal(fetched.length, 5)
+})
