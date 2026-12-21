@@ -1,3 +1,4 @@
+import { Dialogue } from './dialogue.mjs'
 import { GameAudio } from './audio.mjs'
 import { chapterAt, lastStage } from './data.mjs'
 import { preloadChapter } from './cartoon.mjs'
@@ -39,6 +40,12 @@ function persist() {
 }
 const battle = new Battle(state.player, (type, data) => {
   sound.event(type, data)
+  if (type === 'round')
+    dialogue.reset(
+      Boolean(data.reward || battle.player.result?.kind === 'defeat'),
+    )
+  if (type === 'cast') dialogue.skill(data.skill.id)
+  if (type === 'death' && data.i === 0) dialogue.say('defeat')
   if (type === 'strike' && battle.player.level > lastLevel) sound.play('level')
   lastLevel = battle.player.level
   if (type !== 'status') view.event(type, data)
@@ -62,6 +69,8 @@ const battle = new Battle(state.player, (type, data) => {
   }
   if (type !== 'death') update()
 })
+const dialogue = new Dialogue(sound, battle, signal)
+sound.onVictory = () => dialogue.say('victory')
 const effects = document.getElementById('effects')
 const graphics = document.getElementById('graphics')
 const quality = document.getElementById('quality')
@@ -136,7 +145,8 @@ for (const id of ['rebirth', 'rebirthMenu']) {
 confirmation.addEventListener(
   'close',
   () => {
-    if (confirmation.returnValue === 'confirm') battle.choose('rebirth')
+    if (confirmation.returnValue === 'confirm' && battle.choose('rebirth'))
+      dialogue.say('rebirth')
   },
   { signal },
 )
@@ -152,7 +162,7 @@ function loop(now) {
   if (messageTime > 0 && (messageTime -= dt) <= 0) toast.textContent = ''
   if (confirmation.open || graphics.open) return sound.score(battle)
   if (!view.ready(battle, now)) return
-  battle.tick(dt)
+  if (!dialogue.tick(dt)) battle.tick(dt)
   updateSkills()
   if (!drop.revealed && (!battle.player.result || battle.player.chest)) {
     view.draw(battle, elapsed, dt)

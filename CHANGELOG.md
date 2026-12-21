@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3.1 — Character Voice Acting and Boss Dialogue
+
+- Add English hero calls for skills, defeat, Rebirth and the approved victory animation, with alternate skill takes and a shared cooldown.
+- Give each of the five bosses a voiced challenge and the hero a reply. Keep combat paused until FIGHT, including after Skip Intro.
+- Add independent voice volume, speech and subtitle controls. Preserve existing audio preferences and player saves.
+- Reuse one hero bank, load the relevant boss on demand, and lower music during speech.
+
 ## 0.5.3 — Sound Effects and Background Music
 
 - Add five original chapter themes, a boss battle loop and a victory fanfare timed to the approved celebration.

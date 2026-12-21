@@ -1,0 +1,134 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { Dialogue, heroLines, challenges } from '../js/dialogue.mjs'
+import { Battle } from '../js/combat.mjs'
+import { fresh } from '../js/progression.mjs'
+import { preferences } from '../js/audio.mjs'
+import { chapters } from '../js/data.mjs'
+import { defeatTime, victoryEnd } from '../js/motion.mjs'
+
+function setup(t, stage = 10) {
+  const skip = new EventTarget(),
+    caption = {}
+  globalThis.document = {
+    getElementById: (id) => (id === 'speech' ? caption : skip),
+  }
+  t.after(() => {
+    delete globalThis.document
+  })
+  const battle = new Battle({
+    ...fresh(),
+    stage,
+    highest: stage,
+    level: 7,
+    auto: true,
+  })
+  const sound = { settings: preferences(), voices: new Map(), duck() {} }
+  const dialogue = new Dialogue(sound, battle, new AbortController().signal)
+  function tick() {
+    if (!dialogue.tick(0.05)) battle.tick(0.05)
+  }
+  return { battle, dialogue, skip, caption, sound, tick }
+}
+
+test('all challenges and the reply hold combat through FIGHT even before audio unlock', (t) => {
+  for (let i = 0; i < chapters.length; i++) {
+    const { battle, dialogue, caption, tick } = setup(t, (i + 1) * 10)
+    const states = new Set()
+    for (let frame = 0; frame < 180 && battle.intro; frame++) {
+      assert.ok(!battle.cast('spin'))
+      if (dialogue.turn) states.add(caption.textContent)
+      if (battle.intro <= 0.55) states.add('FIGHT')
+      tick()
+    }
+    assert.deepEqual(
+      [...states],
+      [
+        chapters[i].lord + ' · ' + challenges[chapters[i].scene][0],
+        'Hero · Bring it on!',
+        'FIGHT',
+      ],
+    )
+    assert.equal(battle.intro, 0)
+    assert.ok(
+      battle.units.every((u) => u.life === u.hp && u.cooldown === u.interval),
+    )
+    tick()
+    assert.equal(battle.casting.id, 'blade')
+  }
+})
+
+test('skip cancels dialogue and keeps the final cue unskippable', (t) => {
+  const { battle, skip, dialogue, caption, tick } = setup(t)
+  for (let i = 0; i < 45; i++) tick()
+  assert.equal(dialogue.turn, 'boss')
+  skip.dispatchEvent(new Event('click'))
+  assert.ok(skip.hidden && caption.hidden)
+  assert.equal(battle.intro, 0.55)
+  tick()
+  skip.dispatchEvent(new Event('click'))
+  assert.equal(battle.intro, 0.5)
+  assert.ok(!battle.active)
+})
+
+test('muted voices leave captions enabled, skills alternate and cannot stack', (t) => {
+  const { dialogue, sound, caption, tick } = setup(t, 1)
+  sound.settings.mute = true
+  dialogue.skill('spin')
+  dialogue.skill('dash')
+  assert.equal(dialogue.line, heroLines.spin)
+  assert.ok(!caption.hidden)
+  for (let i = 0; i < 35; i++) tick()
+  dialogue.skill('spin')
+  assert.equal(dialogue.line, null)
+  for (let i = 0; i < 50; i++) tick()
+  dialogue.skill('spin')
+  assert.equal(dialogue.line, heroLines.spin2)
+  dialogue.say('victory')
+  assert.equal(dialogue.line, heroLines.victory)
+  assert.ok(dialogue.line.duration < victoryEnd - defeatTime)
+})
+
+test('voice preferences survive reload with previous sound levels', () => {
+  const settings = {
+    music: 20,
+    effects: 43,
+    voice: 0,
+    voices: false,
+    subtitles: true,
+    mute: false,
+  }
+  assert.deepEqual(preferences(JSON.parse(JSON.stringify(settings))), settings)
+})
+test('compressed speech matches the cue bank and fits each challenge', async () => {
+  for (const name of ['hero', ...Object.keys(challenges)]) {
+    const file = await readFile('assets/audio/voice/' + name + '.ogg')
+    const duration =
+      Number(file.readBigUInt64LE(file.lastIndexOf('OggS') + 6)) / 24000
+    assert.ok(duration > 0.5)
+    if (name === 'hero')
+      assert.ok(
+        Math.abs(
+          duration -
+            Object.values(heroLines).reduce(
+              (sum, take) => sum + take.duration,
+              0,
+            ),
+        ) < 0.001,
+      )
+    else assert.ok(duration <= challenges[name][1])
+  }
+})
+
+test('automatic transitions let a call finish without covering defeat controls', (t) => {
+  const { dialogue, battle, caption, tick } = setup(t, 1)
+  dialogue.say('defeat')
+  battle.player.result = { kind: 'defeat' }
+  dialogue.reset(true)
+  tick()
+  assert.equal(dialogue.line, heroLines.defeat)
+  assert.ok(caption.hidden)
+  for (let i = 0; i < 30; i++) tick()
+  assert.equal(dialogue.line, null)
+})

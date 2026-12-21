@@ -10,6 +10,9 @@ export function preferences(value) {
     music: volume(value?.music, 45),
     effects: volume(value?.effects, 70),
     mute: value?.mute === true,
+    voice: volume(value?.voice, 85),
+    voices: value?.voices !== false,
+    subtitles: value?.subtitles !== false,
   }
 }
 
@@ -48,12 +51,13 @@ export class GameAudio {
     this.voices = new Map()
     this.track = null
     this.round()
-    for (const name of ['music', 'effects', 'mute']) {
+    for (const name of Object.keys(this.settings)) {
       const input = document.getElementById('sound-' + name)
-      const property = name === 'mute' ? 'checked' : 'valueAsNumber'
+      const property =
+        typeof this.settings[name] === 'boolean' ? 'checked' : 'valueAsNumber'
       input[property] = this.settings[name]
       const display = () => {
-        if (name !== 'mute')
+        if (property === 'valueAsNumber')
           document.getElementById(name + '-value').textContent =
             this.settings[name] + '%'
       }
@@ -88,9 +92,23 @@ export class GameAudio {
   }
   mix() {
     if (!this.context) return
-    for (const name of ['music', 'effects']) {
-      this[name].gain.value = this.settings.mute ? 0 : this.settings[name] / 100
+    for (const name of ['music', 'effects', 'voice']) {
+      const off =
+        this.settings.mute || (name === 'voice' && !this.settings.voices)
+      const level =
+        (this.settings[name] / 100) *
+        (name === 'music' && this.ducked ? 0.32 : 1)
+      const gain = this[name].gain
+      gain.cancelScheduledValues(this.context.currentTime)
+      if (name === 'music' && !off)
+        gain.setTargetAtTime(level, this.context.currentTime, 0.035)
+      else gain.value = off ? 0 : level
     }
+  }
+  duck(active) {
+    if (!!this.ducked === active) return
+    this.ducked = active
+    this.mix()
   }
   unlock() {
     if (document.hidden || this.settings.mute) return
@@ -100,10 +118,11 @@ export class GameAudio {
       } catch {
         return
       }
-      for (const name of ['music', 'effects']) {
+      for (const name of ['music', 'effects', 'voice']) {
         this[name] = this.context.createGain()
         this[name].connect(this.context.destination)
       }
+      this.music.gain.value = 0
       this.mix()
     }
     if (this.failed) this.select(null)
@@ -214,12 +233,15 @@ export class GameAudio {
       view.boss &&
       this.intro > introDuration - 0.55 &&
       battle.intro <= introDuration - 0.55 &&
-      battle.intro > 0
+      battle.intro > 0.55
     )
       this.play('roar')
     this.intro = battle.intro
     if (view.dead === 1 && view.boss) {
-      if (this.age < defeatTime && view.age >= defeatTime) this.play('victory')
+      if (this.age < defeatTime && view.age >= defeatTime) {
+        this.play('victory')
+        this.onVictory?.()
+      }
       this.age = view.age
     }
     for (let i = 0; i < 2; i++) {

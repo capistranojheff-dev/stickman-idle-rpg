@@ -6,13 +6,21 @@ import { chapters } from '../js/data.mjs'
 import { defeatTime, victoryEnd } from '../js/motion.mjs'
 
 test('preferences validate independently of the player save', () => {
-  assert.deepEqual(preferences(null), { music: 45, effects: 70, mute: false })
+  const speech = { voice: 85, voices: true, subtitles: true }
+  assert.deepEqual(preferences(null), {
+    music: 45,
+    effects: 70,
+    mute: false,
+    ...speech,
+  })
   assert.deepEqual(preferences({ music: -1, effects: 110, mute: true }), {
+    ...speech,
     music: 0,
     effects: 100,
     mute: true,
   })
   assert.deepEqual(preferences({ music: '10', effects: 0, mute: 'true' }), {
+    ...speech,
     music: 45,
     effects: 0,
     mute: false,
