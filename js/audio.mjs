@@ -1,0 +1,249 @@
+import { introDuration } from './bosses.mjs'
+import { contact, defeatTime } from './motion.mjs'
+import { chapterAt } from './data.mjs'
+
+const key = 'stickman-idle-rpg:audio'
+export function preferences(value) {
+  const volume = (n, fallback) =>
+    Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : fallback
+  return {
+    music: volume(value?.music, 45),
+    effects: volume(value?.effects, 70),
+    mute: value?.mute === true,
+  }
+}
+
+// Durations in seconds in the single, gapless effects bank.
+export const cues = {}
+let offset = 0
+for (const [name, length] of Object.entries({
+  step: 0.4,
+  swing: 0.2,
+  impact: 0.4,
+  critical: 0.55,
+  spin: 0.7,
+  dash: 0.3,
+  blade: 0.8,
+  roar: 1.4,
+  level: 0.8,
+  victory: 1.8,
+  land: 0.4,
+  open: 0.9,
+  loot: 0.65,
+  epic: 0.85,
+  legendary: 1,
+  mythic: 0.9,
+})) {
+  cues[name] = { offset, length }
+  offset += length
+}
+
+export class GameAudio {
+  constructor(signal) {
+    let saved
+    try {
+      saved = JSON.parse(localStorage.getItem(key))
+    } catch {}
+    this.settings = preferences(saved)
+    this.voices = new Map()
+    this.track = null
+    this.round()
+    for (const name of ['music', 'effects', 'mute']) {
+      const input = document.getElementById('sound-' + name)
+      const property = name === 'mute' ? 'checked' : 'valueAsNumber'
+      input[property] = this.settings[name]
+      const display = () => {
+        if (name !== 'mute')
+          document.getElementById(name + '-value').textContent =
+            this.settings[name] + '%'
+      }
+      display()
+      input.addEventListener(
+        'input',
+        () => {
+          this.settings[name] = input[property]
+          display()
+          this.mix()
+          this.unlock()
+          try {
+            localStorage.setItem(key, JSON.stringify(this.settings))
+          } catch {}
+        },
+        { signal },
+      )
+    }
+    for (const event of ['pointerup', 'keydown', 'click'])
+      document.addEventListener(event, () => this.unlock(), {
+        capture: true,
+        signal,
+      })
+    signal.addEventListener(
+      'abort',
+      () => {
+        this.select(null)
+        this.context?.close().catch(() => {})
+      },
+      { once: true },
+    )
+  }
+  mix() {
+    if (!this.context) return
+    for (const name of ['music', 'effects']) {
+      this[name].gain.value = this.settings.mute ? 0 : this.settings[name] / 100
+    }
+  }
+  unlock() {
+    if (document.hidden || this.settings.mute) return
+    if (!this.context) {
+      try {
+        this.context = new AudioContext({ latencyHint: 'interactive' })
+      } catch {
+        return
+      }
+      for (const name of ['music', 'effects']) {
+        this[name] = this.context.createGain()
+        this[name].connect(this.context.destination)
+      }
+      this.mix()
+    }
+    if (this.failed) this.select(null)
+    if (this.context.state !== 'running') this.context.resume().catch(() => {})
+    if (!this.bank && !this.loading) {
+      this.loading = true
+      this.load('effects')
+        .then((bank) => {
+          this.bank = bank
+        })
+        .catch(() => {})
+        .finally(() => {
+          this.loading = false
+        })
+    }
+  }
+  async load(name, signal) {
+    const url = new URL('../assets/audio/' + name + '.ogg', import.meta.url)
+    url.search = new URL(import.meta.url).search
+    const response = await fetch(url, { signal })
+    if (!response.ok) throw new Error('Audio unavailable')
+    return this.context.decodeAudioData(await response.arrayBuffer())
+  }
+  pause() {
+    this.context?.suspend().catch(() => {})
+  }
+  resume() {
+    if (this.context && !document.hidden) this.context.resume().catch(() => {})
+  }
+  select(track) {
+    if (this.track === track) return
+    this.failed = false
+    this.request?.abort()
+    this.loop?.stop()
+    this.loop = null
+    this.track = track
+    if (!track) return
+    this.request = new AbortController()
+    const { signal } = this.request
+    this.load(track, signal)
+      .then((buffer) => {
+        if (signal.aborted) return
+        const source = this.context.createBufferSource()
+        source.buffer = buffer
+        source.loop = true
+        source.connect(this.music)
+        source.start()
+        this.loop = source
+      })
+      .catch(() => {
+        // Retry only on a later interaction, never every animation frame.
+        if (!signal.aborted) this.failed = true
+      })
+  }
+  play(name) {
+    const music = name === 'victory'
+    if (
+      !this.bank ||
+      this.context.state !== 'running' ||
+      this.settings.mute ||
+      !this.settings[music ? 'music' : 'effects']
+    )
+      return
+    const { offset, length } = cues[name]
+    const now = this.context.currentTime
+    const previous = this.voices.get(name)
+    if (previous && now - previous.time < 0.08) return
+    previous?.source.stop()
+    if (this.voices.size >= 6 && !previous) {
+      const [oldest, voice] = this.voices.entries().next().value
+      voice.source.stop()
+      this.voices.delete(oldest)
+    }
+    const source = this.context.createBufferSource()
+    source.buffer = this.bank
+    source.connect(music ? this.music : this.effects)
+    this.voices.set(name, { source, time: now })
+    source.onended = () => {
+      if (this.voices.get(name)?.source === source) this.voices.delete(name)
+    }
+    source.start(now, offset, name === 'step' ? 0.18 : length)
+  }
+  round() {
+    this.phase = [0, 0]
+    this.intro = introDuration
+    this.age = 0
+    this.foot = null
+  }
+  event(type, data) {
+    if (type === 'round') {
+      this.round()
+      if (data.levelUp) this.play('level')
+    } else if (type === 'cast') this.play(data.skill.id)
+    else if (type === 'strike' && !data.burn)
+      this.play(data.critical ? 'critical' : 'impact')
+  }
+  score(battle) {
+    const p = battle.player
+    if (!this.context) return
+    const [hero, enemy] = battle.units
+    const stopped =
+      p.result || p.chest || !hero.life || (enemy.boss && !enemy.life)
+    this.select(stopped ? null : enemy.boss ? 'boss' : chapterAt(p.stage).scene)
+  }
+  frame(battle, view, time) {
+    this.score(battle)
+    if (
+      view.boss &&
+      this.intro > introDuration - 0.55 &&
+      battle.intro <= introDuration - 0.55 &&
+      battle.intro > 0
+    )
+      this.play('roar')
+    this.intro = battle.intro
+    if (view.dead === 1 && view.boss) {
+      if (this.age < defeatTime && view.age >= defeatTime) this.play('victory')
+      this.age = view.age
+    }
+    for (let i = 0; i < 2; i++) {
+      const phase = view.phase[i]
+      if (
+        view.dead < 0 &&
+        (i || !battle.casting) &&
+        this.phase[i] < contact * 0.34 &&
+        phase >= contact * 0.34 &&
+        phase <= contact
+      )
+        this.play('swing')
+      this.phase[i] = phase
+    }
+    // Feet touch down at zero crossings of the walking pose.
+    const foot = Math.floor((time * 15) / Math.PI)
+    if (
+      this.foot !== null &&
+      foot !== this.foot &&
+      (battle.entry === 'approach' ||
+        view.travel > 0 ||
+        (battle.intro > 0.55 && battle.intro < 1.8))
+    )
+      this.play('step')
+    this.foot = foot
+  }
+}

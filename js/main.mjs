@@ -1,3 +1,4 @@
+import { GameAudio } from './audio.mjs'
 import { chapterAt, lastStage } from './data.mjs'
 import { preloadChapter } from './cartoon.mjs'
 import { treasure } from './treasure.mjs'
@@ -13,7 +14,9 @@ const view = new Renderer(document.querySelector('canvas'))
 const toast = document.getElementById('toast')
 const controller = new AbortController()
 const { signal } = controller
+const sound = new GameAudio(signal)
 const state = load()
+let lastLevel = state.player.level
 let pausedAt = null
 let messageTime = 0,
   elapsed = 0,
@@ -35,6 +38,9 @@ function persist() {
   return true
 }
 const battle = new Battle(state.player, (type, data) => {
+  sound.event(type, data)
+  if (type === 'strike' && battle.player.level > lastLevel) sound.play('level')
+  lastLevel = battle.player.level
   if (type !== 'status') view.event(type, data)
   if (
     type === 'cast' ||
@@ -68,7 +74,7 @@ quality.value = player.reduced
     : 'Medium'
 classic.checked = !!player.classic
 function labelGraphics() {
-  effects.title = 'Graphics: ' + quality.value
+  effects.title = 'Audio and graphics · ' + quality.value
 }
 labelGraphics()
 effects.addEventListener('click', () => graphics.showModal(), { signal })
@@ -110,7 +116,7 @@ function update() {
   drop.refreshSpace()
 }
 const screens = initScreens(battle, update, persist, signal)
-const drop = treasure(battle, view, persist, screens, signal)
+const drop = treasure(battle, view, persist, screens, signal, sound)
 const confirmation = document.getElementById('confirmRebirth')
 for (const id of ['rebirth', 'rebirthMenu']) {
   document.getElementById(id).addEventListener(
@@ -144,7 +150,7 @@ function loop(now) {
   elapsed += dt
   sinceSave += dt
   if (messageTime > 0 && (messageTime -= dt) <= 0) toast.textContent = ''
-  if (confirmation.open || graphics.open) return
+  if (confirmation.open || graphics.open) return sound.score(battle)
   if (!view.ready(battle, now)) return
   battle.tick(dt)
   updateSkills()
@@ -152,11 +158,13 @@ function loop(now) {
     view.draw(battle, elapsed, dt)
     drop.draw(dt)
   }
+  sound.frame(battle, view, elapsed)
   if (sinceSave >= 10) persist()
 }
 function pause() {
   if (!active) return
   active = false
+  sound.pause()
   pausedAt = Date.now()
   cancelAnimationFrame(frame)
   persist()
@@ -164,6 +172,7 @@ function pause() {
 function resume() {
   if (active || document.hidden) return
   active = true
+  sound.resume()
   let gold = state.gold
   if (pausedAt !== null) {
     gold = earnings(pausedAt, Date.now())
