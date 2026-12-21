@@ -183,6 +183,11 @@ export class Battle {
     this.emit('strike', { i, damage, special, skill, critical, burn })
     if (!target.life) this.emit('death', { i: 1 - i })
   }
+  startFightCue() {
+    if (this.intro <= 0.55) return
+    this.intro = 0.55
+    this.emit('status', {})
+  }
   tick(dt) {
     if (this.player.result || this.player.chest) return
     if (this.arrival > 0) {

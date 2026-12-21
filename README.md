@@ -1,15 +1,23 @@
-# Stickman Idle RPG v0.5.3 · Sound Effects and Background Music
+# Stickman Idle RPG v0.5.3.1 · Character Voice Acting and Boss Dialogue
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is bundled locally. No installation, build step, account or external assets are required.
 
 ## Audio
 
-Tap anywhere to enable Web Audio in Android Chrome. Open the gear beside the gold counter to adjust Music, Sound effects or Mute All. The sliders save immediately under `stickman-idle-rpg:audio`, independently of the version 7 character save. Hiding the page suspends playback. An already muted session stays silent.
+Tap anywhere to enable Web Audio in Android Chrome. Open the gear beside the gold counter to adjust Music, Sound effects, Voice or Mute All. The sliders save immediately under `stickman-idle-rpg:audio`, independently of the version 7 character save. Hiding the page suspends playback. An already muted session stays silent.
 
 The five chapter scores and the boss score are original eight-bar loops composed for this game. All instruments and sound effects were synthesized from scratch using oscillators, envelopes and filtered noise. No external samples are required. Files are mono Ogg Vorbis at 24 kHz. The game fetches one score and one shared effects bank after interaction. The victory fanfare uses the music slider and spans the sword lift and 1.5-second celebration.
 
 The existing animation loop supplies movement and attack phases. Combat events supply skill casts, damage and level-ups. The chest sequence supplies ground contact, opening and rarity reveal. The mixer limits simultaneous cues to six, with one voice per cue and a single looping score. If the browser cannot decode a file, the game continues silently for that sound. Missed cues are never replayed late.
+
+## Character dialogue
+
+Use **Voices** and **Subtitles** independently in Settings. Mute All leaves captions available. The game lowers the music while a line plays, then restores the selected level. The browser requires a tap before it can play speech.
+
+The hero alternates between two calls per skill with a shared four-second cooldown. Defeat, confirmed Rebirth and the start of the victory pose have priority over skill calls. A single speaker plays at a time. During boss entrances the challenge and reply use the temporarily locked action row. **Skip Intro** jumps to **FIGHT**. Both paths keep attacks and damage disabled until that cue ends.
+
+The English voices are synthetic. The bundled clips were produced offline using CMU Flite and customized pitch, pacing, filtering and spatial effects. No speech service or voice model runs on the phone. The shared hero bank is reused, and only the current boss clip is requested during an introduction. See [voice credits](assets/audio/voice/CREDITS.txt).
 
 ## Cartoon artwork
 
@@ -21,7 +29,7 @@ The current chapter uses shared WebP sheets and regular enemy sprites. Clearing 
 
 ## Release caching
 
-Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=053) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
+Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=0531) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
 
 ## Run
 
