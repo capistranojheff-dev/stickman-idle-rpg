@@ -1,5 +1,5 @@
 import { icon, color } from './art.mjs'
-import { definition } from './loot.mjs'
+import { gearStats, quote, enhance } from './blacksmith.mjs'
 import { slots, capacity } from './items.mjs'
 import { manage, equipped } from './equipment.mjs'
 import { breakdown } from './progression.mjs'
@@ -27,6 +27,8 @@ export function initScreens(battle, update, persist, signal) {
     dialog = document.getElementById('itemDialog')
   let tab = 'Battle',
     selected = null,
+    offerItem = null,
+    nextAttemptAt = 0,
     confirming = false,
     shownLevel
   nav.innerHTML = Object.entries(tabs)
@@ -38,7 +40,7 @@ export function initScreens(battle, update, persist, signal) {
   const battleButton = nav.querySelector('[data-tab="Battle"]')
   function cell(item) {
     if (!item) return '<div class="cell vacant"></div>'
-    const d = definition(item.type)
+    const d = gearStats(item)
     return `<button class="cell" data-id="${item.id}" style="--rarity:${color(d)}" aria-label="${d.name}, ${d.rarity}${item.worn ? ', equipped' : ''}">${icon(d)}<span>${value(d)}</span>${item.locked ? '<i class="padlock" aria-label="Locked"></i>' : ''}${item.worn ? '<b>✓</b>' : ''}</button>`
   }
   function renderBag() {
@@ -60,7 +62,7 @@ export function initScreens(battle, update, persist, signal) {
     const names = Object.keys(slots)
     const slot = (name) => {
       const item = equipped(p.bag, name),
-        d = item && definition(item.type)
+        d = item && gearStats(item)
       return `<button class="worn" ${item ? 'data-id="' + item.id + '"' : 'data-tab="Bag"'} style="--rarity:${d ? color(d) : '#818ba8'}">${d ? icon(d) : svg(slots[name].icon)}<span>${name}<small>${d ? d.name : 'Empty'}</small></span></button>`
     }
     panel.innerHTML = `<h2>Hero · Rebirths ${p.lifetime.rebirths}</h2>
@@ -114,23 +116,66 @@ export function initScreens(battle, update, persist, signal) {
   function inspect(id, selling = false) {
     const item = p.bag.cells.find((i) => i?.id === id)
     if (!item) return
+    offerItem = null
     selected = id
     confirming = selling
-    const d = definition(item.type),
+    const d = gearStats(item),
       other = equipped(p.bag, d.slot)
-    const current = other && definition(other.type),
+    const current = other && gearStats(other),
       stat = slots[d.slot],
-      diff = d.value - (current?.value ?? 0)
+      diff = Math.round((d.value - (current?.value ?? 0)) * 10) / 10
     dialog.style.setProperty('--rarity', color(d))
     dialog.innerHTML = `<div class="emblem">${icon(d)}</div>
     <div class="tier">${d.rarity} · ${d.slot}${d.stage ? ' · Stage ' + d.stage : ''}</div><h1 id="itemName">${d.name}</h1>
     <p>${stat.label} ${value(d)} · Sell for ${d.price} Gold</p>
     <p class="compare">${selling ? 'Sell this item permanently? This cannot be undone.' : item.worn ? 'Equipped · Unequip before selling.' : `Equipped: ${current ? current.name + ' ' + value(current) : 'None'}<br>Change: ${diff > 0 ? '+' : ''}${diff}${suffix(stat.key)} ${stat.label}`}</p>
-    ${selling ? '' : `<button class="lock" data-action="lock">${item.locked ? 'Unlock Item' : 'Lock Item'}</button>`}
+    ${selling ? '' : `<div class="smith-links"><button data-action="smith">Blacksmith</button><button class="lock" data-action="lock">${item.locked ? 'Unlock Item' : 'Lock Item'}</button></div>`}
     <div class="choices">${selling ? '<button data-action="confirm">Confirm Sale</button>' : item.worn ? '<button data-action="unequip">Unequip</button>' : '<button data-action="equip">Equip</button>' + (item.locked ? '' : '<button data-action="sell">Sell</button>')}
     <button class="muted" data-action="cancel">${selling ? 'Cancel' : 'Close'}</button></div>`
     if (!dialog.open) dialog.showModal()
     dialog.querySelector('[data-action="cancel"]').focus()
+  }
+  function smith(receipt = false) {
+    const item = p.bag.cells.find((i) => i?.id === selected)
+    if (!item) return
+    const d = gearStats(item),
+      offer = quote(item),
+      level = item.enhancement ?? 0
+    offerItem = receipt ? null : item
+    const last =
+      item.lastSuccess === undefined
+        ? ''
+        : item.lastSuccess
+          ? 'Success · Reached +' + level
+          : 'Failed · Kept +' + level
+    dialog.innerHTML = `
+    <div class="forge">
+      <div class="tier">⚒ BLACKSMITH</div>
+      <div class="emblem">${icon(d)}</div>
+      <h1 id="itemName">${gearStats(item, 0).name} +${level}</h1>
+      <div class="forge-stat">${slots[d.slot].label} <strong>${value(d)}</strong>
+        ${offer ? ` → <b>${value(gearStats(item, offer.target))}</b>` : ' · MAX'}</div>
+      <div role="status">${last && !receipt ? 'Last attempt · ' : ''}${last}</div>
+      ${
+        offer
+          ? `<div class="odds">
+        <span>Success<b>${offer.success}%</b></span>
+        <span>Failure<b>${offer.failed}%</b></span>
+        <span>Destroyed<b>${offer.destroyed}%</b></span>
+      </div>
+      <p>Next +${offer.target} · <strong>${offer.cost} Gold</strong> · Owned <strong data-balance>${p.gold}</strong></p>
+      <small>Failure costs gold. Your item keeps its level.</small>`
+          : '<p>Maximum enhancement reached.</p>'
+      }
+      <div class="choices">
+        <button class="muted" data-action="inspect">Back</button>
+        ${!offer ? '' : receipt ? '<button data-action="smith">Continue</button>' : `<button data-action="forge" ${p.gold < offer.cost ? 'disabled' : ''}>${p.gold < offer.cost ? 'Need gold' : 'Enhance +' + offer.target}</button>`}
+      </div>
+    </div>`
+    dialog.scrollTop = 0
+    dialog
+      .querySelector('[data-action="inspect"]')
+      .focus({ preventScroll: true })
   }
   function select(e) {
     const button = e.target.closest('button')
@@ -144,6 +189,31 @@ export function initScreens(battle, update, persist, signal) {
     (e) => {
       const action = e.target.closest('button')?.dataset.action
       if (!dialog.open || !action) return
+      if (action === 'inspect') return inspect(selected)
+      if (action === 'smith') return smith()
+      if (action === 'forge') {
+        if (!offerItem || performance.now() < nextAttemptAt) return
+        nextAttemptAt = performance.now() + 500
+        const item = offerItem
+        offerItem = null
+        const result = enhance(p, item, persist)
+        if (!result) {
+          dialog.querySelector('[role="status"]').textContent =
+            'Could not save. No gold spent. Reopen the game.'
+          dialog.querySelector('[data-action="forge"]').disabled = true
+          return
+        }
+        if (result.worn && result.lastSuccess) battle.refreshGear()
+        update()
+        if (tab === 'Hero') renderHero()
+        else {
+          const offset = panel.scrollTop
+          renderBag()
+          panel.scrollTop = offset
+        }
+        smith(true)
+        return
+      }
       if (action === 'cancel') return dialog.close()
       if (action === 'sell') return inspect(selected, true)
       if ((action === 'confirm') !== confirming) return
@@ -177,6 +247,17 @@ export function initScreens(battle, update, persist, signal) {
   return {
     show,
     round() {
+      if (dialog.open && dialog.querySelector('[data-balance]')) {
+        dialog.querySelector('[data-balance]').textContent = p.gold
+        const button = dialog.querySelector('[data-action="forge"]')
+        if (button && offerItem) {
+          const offer = quote(offerItem)
+          button.disabled = p.gold < offer.cost
+          button.textContent = button.disabled
+            ? 'Need gold'
+            : 'Enhance +' + offer.target
+        }
+      }
       battleButton.classList.toggle(
         'waiting',
         !!(p.chest || p.result) && tab !== 'Battle',

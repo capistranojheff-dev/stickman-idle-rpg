@@ -63,9 +63,13 @@ const migrations = {
     }
   },
 }
-export function save(player, time = Date.now()) {
+export function save(player, time = Date.now(), session) {
   try {
-    localStorage.setItem(key, JSON.stringify({ version, time, player }))
+    // A stale tab must not overwrite a newer enhancement on pagehide.
+    if (session && localStorage.getItem(key) !== session.snapshot) return false
+    const snapshot = JSON.stringify({ version, time, player })
+    localStorage.setItem(key, snapshot)
+    if (session) session.snapshot = snapshot
     return true
   } catch {
     return false
@@ -78,10 +82,12 @@ export function earnings(time, now) {
   )
   return minutes * offline.goldPerMinute
 }
-export function load(now = Date.now()) {
+export function load(now = Date.now(), session) {
   let data
   try {
-    data = JSON.parse(localStorage.getItem(key))
+    const snapshot = localStorage.getItem(key)
+    if (session) session.snapshot = snapshot
+    data = JSON.parse(snapshot)
     if (!data) return { player: fresh(), gold: 0 }
     while (data.version < version && migrations[data.version])
       data = migrations[data.version](data)

@@ -16,7 +16,8 @@ const toast = document.getElementById('toast')
 const controller = new AbortController()
 const { signal } = controller
 const sound = new GameAudio(signal)
-const state = load()
+const session = {}
+const state = load(Date.now(), session)
 let lastLevel = state.player.level
 let pausedAt = null
 let messageTime = 0,
@@ -31,7 +32,7 @@ function message(text) {
   messageTime = 2.25
 }
 function persist() {
-  if (state.readOnly || !save(battle.player)) {
+  if (state.readOnly || !save(battle.player, Date.now(), session)) {
     message('Saving unavailable')
     return false
   }

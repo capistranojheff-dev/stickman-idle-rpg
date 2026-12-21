@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.4a — Blacksmith and Equipment Enhancement Foundation
+
+- Open the Blacksmith from Bag or Hero inspection for any equipment slot. Preview the next stat, price and effective odds through +10.
+- Add 10% of the original stat per success. Charge gold per attempt and count all destruction rolls as ordinary failures. No item or level loss.
+- Save the outcome and gold together. Retain gear across Rebirth and treat existing items as +0.
+
 ## 0.5.3.3 — Enhanced Combat Experience
 
 - Queue skill calls, rotate three attack and three pain reactions, and announce each skill on the battlefield.

@@ -1,4 +1,4 @@
-# Stickman Idle RPG v0.5.3.3 · Enhanced Combat Experience
+# Stickman Idle RPG v0.5.4a · Blacksmith and Equipment Enhancement Foundation
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is bundled locally. No installation, build step, account or external assets are required.
@@ -31,7 +31,7 @@ The current chapter uses shared WebP sheets and regular enemy sprites. Clearing 
 
 ## Release caching
 
-Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=0533) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
+Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=054a) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
 
 ## Run
 
@@ -97,6 +97,14 @@ original stats and rarity labels. Repeat kills earn no extra first-clear bonus.
 
 Combat continues while you browse. A dot on Battle indicates a pending result.
 Quest and Shop are placeholders.
+
+## Blacksmith
+
+Inspect equipment in Bag or Hero, then tap **Blacksmith**. All six slots start at +0. Each success adds 10% of the original item stat, including fractional points. At +10 the bonus doubles. Enhancements survive Rebirth.
+
+Each attempt costs 10 × target level squared in campaign gold. Success chances from +1 through +10 are 100%, 100%, 100%, 90%, 80%, 70%, 60%, 45%, 30% and 20%. All remaining probability is failure. Destruction is disabled. Failure costs the displayed gold and keeps the current level. Continue reviews the next offer without spending gold.
+
+The bag stores the last outcome and enhancement level together with the updated balance in one save. Older items default to +0. Use one game tab at a time. Reload a stale tab if another tab has updated the save.
 
 ## Skills
 
