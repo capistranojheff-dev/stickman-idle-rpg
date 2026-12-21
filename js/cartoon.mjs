@@ -132,16 +132,22 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
   const stride = Math.max(thrust, view.stride)
   const step = Math.sin(time * (thrust ? 24 : 15) + i * 1.6) * stride
   const breath = Math.sin(time * 3.7 + i) * 1.6
-  const lift = breath - Math.abs(step) * 4 - win * 4
+  const bend = win * (3 + 0.8 * Math.sin(time * 7))
+  const lift = breath - Math.abs(step) * 4 + bend
   const scale = boss ? 1.22 : i ? 0.86 : 1.04
   c.scale(scale, scale)
   // Articulated legs and greaves
   for (const side of [-1, 1]) {
     c.save()
-    c.translate(side * 10, -29)
-    c.rotate(-side * (0.32 + step * 0.65))
+    c.translate(side * 10, -29 + bend)
+    c.rotate(-side * (0.32 + step * 0.65 + bend * 0.13))
     c.fillStyle = i ? '#614031' : '#25203d'
     c.fillRect(-7, 0, 14, 18)
+    if (win) {
+      c.translate(0, 14)
+      c.rotate(side * bend * 0.24)
+      c.translate(0, -14)
+    }
     if (i) layer(view, 4, -13, 5, 28, 26)
     else if (gear.Boots) layer(view, 2, -10, 4, 22, 26)
     else part(c, atlas, 7, -9, 7, 21, 23)
@@ -152,12 +158,34 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
   if (!i) {
     c.save()
     c.translate(-8, -56)
-    c.rotate(0.22 + breath * 0.04 + thrust * 0.29)
+    c.rotate(
+      0.22 +
+        breath * 0.04 +
+        thrust * 0.29 +
+        win * (0.36 + 0.14 * Math.sin(time * 9)),
+    )
     part(c, atlas, 2, -61, 0, 64, 50)
     c.restore()
   }
   // Back arm and body
-  plate(c, i ? '#8caa38' : '#353253', 23, -38, 9, 14)
+  if (win < 1) {
+    if (win) c.save()
+    c.globalAlpha *= 1 - win
+    plate(c, i ? '#8caa38' : '#353253', 23, -38, 9, 14)
+    if (win) c.restore()
+  }
+  if (win) {
+    c.save()
+    c.globalAlpha *= win
+    c.translate(16, -50)
+    c.rotate((1 - win) * 0.9)
+    path('#21152d', 14, 0, 0, 13, 14, 23, 1)
+    path('#484678', 9, 0, 0, 13, 14, 23, 1)
+    c.translate(24, 0)
+    c.rotate(-0.6)
+    part(c, atlas, 8, -12, -10, 24, 19)
+    c.restore()
+  }
   part(
     c,
     atlas,
@@ -177,6 +205,25 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
   if (i) part(c, atlas, boss ? 3 : 6, -37, boss ? -65 : -51, 78, boss ? 76 : 61)
   else {
     part(c, atlas, 0, -38, -65, 75, 72)
+    if (win) {
+      c.save()
+      c.globalAlpha *= win
+      c.translate(13, -4.8)
+      c.beginPath()
+      c.moveTo(-6, -1)
+      c.quadraticCurveTo(0, 0.7, 6, -1)
+      c.bezierCurveTo(4, 7, -4, 7, -6, -1)
+      c.fillStyle = '#501629'
+      c.fill()
+      c.clip()
+      c.fillStyle = '#fffbea'
+      c.fillRect(-5, -1, 10, 2)
+      c.fillStyle = '#ff8583'
+      c.beginPath()
+      c.ellipse(0, 4.5, 4, 2, 0, 0, 7)
+      c.fill()
+      c.restore()
+    }
     if (gear.Helmet) {
       c.save()
       c.beginPath()
@@ -204,16 +251,26 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
   // Front shoulder, elbow and rotating weapon share a hand pivot.
   const arm = win ? victoryArm(win) : null
   const shoulder = arm?.[0] ?? -14
+  const shoulderY = arm?.[1] ?? -51
   const elbowX = arm?.[2] ?? -10
   const elbowY = arm?.[3] ?? -34
   const handX = arm?.[4] ?? 13 + thrust * 22 - prep * 12
   const handY = arm?.[5] ?? -33 - prep * 25 - thrust * 6
-  path('#21152d', i ? 21 : 15, shoulder, -51, elbowX, elbowY, handX, handY)
+  path(
+    '#21152d',
+    i ? 21 : 15,
+    shoulder,
+    shoulderY,
+    elbowX,
+    elbowY,
+    handX,
+    handY,
+  )
   path(
     i ? '#93b842' : '#484678',
     i ? 16 : 10,
     shoulder,
-    -51,
+    shoulderY,
     elbowX,
     elbowY,
     handX,
@@ -221,10 +278,10 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
   )
   c.save()
   c.translate(handX, handY)
-  // Sweep out below the face and finish upright on the cape side.
+  // Sweep out below the face and finish diagonally above the hair.
   const angle =
     1.05 +
-    win * (Math.PI * 2 - 1.05) -
+    win * (Math.PI * 2 + 0.77 - 1.05) -
     view.guard * 0.34 -
     prep * 1.46 +
     thrust * 0.86 +
@@ -251,7 +308,6 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
         c.stroke()
       }
     }
-    if (win) c.scale(1, 1 + win * (view.weapon ? 0.18 : 0.36))
     c.rotate(-Math.PI / 4)
     if (!view.weapon) c.scale(0.87, 0.87)
     layer(view, 5, -14, -55, 67, 68)
