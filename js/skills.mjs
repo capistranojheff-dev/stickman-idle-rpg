@@ -20,7 +20,7 @@ export const skills = [
     cooldown: 8,
     duration: 0.36,
     invulnerable: true,
-    color: '#cf99ff',
+    color: '#56c4ff',
     icon: 'M2 9H14L22 16L14 23H2L11 16Z M14 4H21L33 16L21 28H14L26 16Z',
   },
   {
@@ -30,7 +30,8 @@ export const skills = [
     level: 6,
     power: 6,
     cooldown: 20,
-    duration: 0.72,
+    duration: 2.5,
+    impact: 1.8,
     color: '#ffd16a',
     icon: 'M17 0L21 8L19 21H15L13 8Z M3 14L14 20H20L31 14L25 23H19V29L17 32L15 29V23H9Z M4 3L6 7L10 8L6 9L4 13L3 9L0 8L3 7Z',
   },

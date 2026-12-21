@@ -1,4 +1,5 @@
 // All times in active seconds. Combat and artwork share the contact phase.
+export const flightTime = 0.42
 export const contact = 0.4
 export const recovery = [0.22, 0.32]
 export const approachTime = 0.9
@@ -14,6 +15,20 @@ export function ease(x) {
 }
 
 export function attackPhase(skill, remaining, cooldown, wind, i) {
+  if (skill?.impact) {
+    const elapsed = skill.duration - remaining
+    // Hold at the top, sweep over the last quarter second, then recover.
+    if (elapsed < skill.impact)
+      return (
+        0.13 * ease(elapsed / 0.55) +
+        0.27 * ease((elapsed - skill.impact + 0.26) / 0.26)
+      )
+    return (
+      contact +
+      (1 - contact) *
+        clamp01((elapsed - skill.impact) / (skill.duration - skill.impact))
+    )
+  }
   if (skill) return clamp01(1 - remaining / skill.duration)
   if (remaining) return 1 - ((1 - contact) * remaining) / recovery[i]
   return contact * ease(1 - cooldown / wind)
@@ -52,5 +67,22 @@ export function victoryArm(win, classic = false) {
     elbowY,
     elbowX + fx * Math.cos(lower) - fy * Math.sin(lower),
     elbowY + fx * Math.sin(lower) + fy * Math.cos(lower),
+  ]
+}
+
+// Rotate both segments about their joints. Neither segment changes length.
+export function chargeArm(lift, classic = false) {
+  const [x, y, ex, ey, hx, hy] = victoryArm(0, classic)
+  const upper = (classic ? -1.42 : 1.96) * lift,
+    lower = (classic ? -0.78 : -1.76) * lift
+  const a = x + (ex - x) * Math.cos(upper) - (ey - y) * Math.sin(upper)
+  const b = y + (ex - x) * Math.sin(upper) + (ey - y) * Math.cos(upper)
+  return [
+    x,
+    y,
+    a,
+    b,
+    a + (hx - ex) * Math.cos(lower) - (hy - ey) * Math.sin(lower),
+    b + (hx - ex) * Math.sin(lower) + (hy - ey) * Math.cos(lower),
   ]
 }

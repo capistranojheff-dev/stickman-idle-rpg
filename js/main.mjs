@@ -40,6 +40,7 @@ function persist() {
 }
 const battle = new Battle(state.player, (type, data) => {
   sound.event(type, data)
+  if (type === 'projectile') return
   if (type === 'round') {
     if (!sound.context) sound.prime(battle)
     dialogue.reset(

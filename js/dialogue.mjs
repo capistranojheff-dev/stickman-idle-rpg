@@ -5,23 +5,24 @@ const takes = [
   ['spin', 0.0, 'Whirlwind Slash!'],
   ['dash', 0.967958, 'Shadow Dash!'],
   ['blade', 1.757792, 'Divine Blade!'],
-  ['victory', 2.921417, 'YEAHHH! We did it!'],
-  ['defeat', 4.515875, "I'll come back stronger!"],
-  ['rebirth', 5.685042, 'A new adventure begins!'],
-  ['reply', 6.944792, 'Bring it on!'],
-  ['spin2', 7.635333, 'Whirlwind Slash!'],
-  ['dash2', 8.747833, 'Shadow Dash!'],
-  ['blade2', 9.591375, 'Divine Blade!'],
-  ['hah', 10.46375, 'Hah!'],
-  ['yah', 10.885375, 'Yah!'],
-  ['hyah', 11.332542, 'Hyaaah!'],
-  ['ugh', 11.761417, 'Ugh!'],
-  ['argh', 12.181542, 'Argh!'],
+  ['victory', 3.751292, 'YEAHHH! We did it!'],
+  ['defeat', 5.34575, "I'll come back stronger!"],
+  ['rebirth', 6.514917, 'A new adventure begins!'],
+  ['reply', 7.774667, 'Bring it on!'],
+  ['spin2', 8.465208, 'Whirlwind Slash!'],
+  ['dash2', 9.577708, 'Shadow Dash!'],
+  ['blade2', 10.42125, 'Divine Blade!'],
+  ['hah', 12.402458, 'Hah!'],
+  ['yah', 12.824083, 'Yah!'],
+  ['hyah', 13.27125, 'Hyaaah!'],
+  ['ugh', 13.700125, 'Ugh!'],
+  ['argh', 14.12025, 'Argh!'],
+  ['aaagh', 14.585042, 'Aaagh!'],
 ]
 export const heroLines = Object.fromEntries(
   takes.map(([id, offset, text], i) => [
     id,
-    { offset, text, duration: (takes[i + 1]?.[1] ?? 12.646333) - offset },
+    { offset, text, duration: (takes[i + 1]?.[1] ?? 15.258917) - offset },
   ]),
 )
 export const challenges = {
@@ -39,8 +40,9 @@ export class Dialogue {
     this.caption = document.getElementById('speech')
     this.skip = document.getElementById('skipIntro')
     this.skip.addEventListener('click', () => this.finishIntro(), { signal })
+    this.calls = []
     this.alternates = new Set()
-    this.cooldown = 0
+    this.gruntWait = 0
     this.reactionWait = 0
     this.rotation = { attack: 0, hurt: 0 }
     this.lastReaction = null
@@ -49,8 +51,10 @@ export class Dialogue {
   reset(automatic = false) {
     // A stage change or defeat overlay can arrive before the last syllable.
     // Let the current take finish, but keep result controls unobstructed.
-    if (!automatic) this.stop()
-    else if (this.battle.player.result || this.battle.intro)
+    if (!automatic || this.battle.intro) {
+      this.calls.length = 0
+      this.stop()
+    } else if (this.battle.player.result || this.battle.intro)
       this.caption.hidden = true
     this.turn = null
     this.skip.hidden = this.battle.intro <= 0.55
@@ -111,6 +115,7 @@ export class Dialogue {
   }
   say(id, reaction = false) {
     this.stop()
+    if (!reaction && !/^(spin|blade|dash)/.test(id)) this.calls.length = 0
     this.isReaction = reaction
     const chapter = chapterAt(this.battle.player.stage)
     const boss = id === 'boss'
@@ -118,7 +123,10 @@ export class Dialogue {
     this.line = boss ? { text, duration, offset: 0 } : heroLines[id]
     this.caption.textContent =
       (boss ? chapter.lord : 'Hero') + ' · ' + this.line.text
-    this.caption.hidden = reaction || !this.sound.settings.subtitles
+    this.caption.hidden =
+      (!!this.battle.active && !!this.battle.casting) ||
+      reaction ||
+      !this.sound.settings.subtitles
     this.age = 0
     this.spoken = false
     this.tryPlay()
@@ -155,11 +163,11 @@ export class Dialogue {
       this.line ||
       this.turn ||
       this.reactionWait > 0 ||
-      this.cooldown > 2
+      this.gruntWait > 0
     )
       return
     const variants =
-      kind === 'attack' ? ['hah', 'yah', 'hyah'] : ['ugh', 'argh']
+      kind === 'attack' ? ['hah', 'yah', 'hyah'] : ['ugh', 'argh', 'aaagh']
     // Alternate opportunities so a faster sword cannot starve pain reactions.
     if (kind === this.lastReaction && this.reactionWait > -1.5) return
     this.lastReaction = kind
@@ -167,18 +175,14 @@ export class Dialogue {
     this.reactionWait = 2.6
   }
   skill(id) {
-    if (
-      (this.line && !this.isReaction) ||
-      this.cooldown > 0 ||
-      this.turn ||
-      (!this.audible && !this.sound.settings.subtitles)
-    )
-      return
+    if (this.turn || (!this.audible && !this.sound.settings.subtitles)) return
     const alt = this.alternates.has(id)
-    this.say(alt ? id + '2' : id)
+    const take = alt ? id + '2' : id
+    if (this.line && !this.isReaction) this.calls.push(take)
+    else this.say(take)
     if (alt) this.alternates.delete(id)
     else this.alternates.add(id)
-    this.cooldown = 4
+    this.gruntWait = 2
   }
   finishIntro() {
     if (this.battle.intro <= 0.55) return
@@ -193,11 +197,12 @@ export class Dialogue {
   tick(dt) {
     this.prepare()
     this.reactionWait = Math.max(-2, this.reactionWait - dt)
-    this.cooldown = Math.max(0, this.cooldown - dt)
+    this.gruntWait = Math.max(0, this.gruntWait - dt)
     if (this.line) {
       this.age += dt
       const visible =
         !this.isReaction &&
+        !(this.battle.active && this.battle.casting) &&
         this.sound.settings.subtitles &&
         (!this.battle.intro || this.turn) &&
         (!this.battle.player.result || this.battle.player.chest)
@@ -213,7 +218,8 @@ export class Dialogue {
         } else if (this.turn === 'reply') {
           this.finishIntro()
           return true
-        } else this.stop()
+        } else if (this.calls.length) this.say(this.calls.shift())
+        else this.stop()
       }
     }
     if (this.turn) return true

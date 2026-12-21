@@ -6,7 +6,7 @@ import { chapters } from '../js/data.mjs'
 import { defeatTime, victoryEnd } from '../js/motion.mjs'
 
 test('preferences validate independently of the player save', () => {
-  const speech = { voice: 85, voices: true, subtitles: true }
+  const speech = { vibration: false, voice: 85, voices: true, subtitles: true }
   assert.deepEqual(preferences(null), {
     music: 45,
     effects: 70,

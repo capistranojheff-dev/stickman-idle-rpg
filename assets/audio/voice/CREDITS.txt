@@ -1,4 +1,4 @@
-Stickman Idle RPG 0.5.3.2 — English voice clips
+Stickman Idle RPG 0.5.3.3 — English voice clips
 
 These original game lines were rendered offline with the Apache-2.0
 Kokoro-82M v1.0 neural speech model, using sherpa-onnx and the model's

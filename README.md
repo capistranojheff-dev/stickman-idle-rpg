@@ -1,4 +1,4 @@
-# Stickman Idle RPG v0.5.3.2 · Voice Quality and Audio Improvements
+# Stickman Idle RPG v0.5.3.3 · Enhanced Combat Experience
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is bundled locally. No installation, build step, account or external assets are required.
@@ -15,11 +15,11 @@ The existing animation loop supplies movement and attack phases. Combat events s
 
 Use **Voices** and **Subtitles** independently in Settings. Mute All leaves captions available. The game lowers the music while a line plays, then restores the selected level. The browser requires a tap before it can play speech.
 
-The hero alternates between two calls per skill with a shared four-second cooldown. Defeat, confirmed Rebirth and the start of the victory pose have priority over skill calls. A single speaker plays at a time. During boss entrances the challenge and reply use the temporarily locked action row. **Skip Intro** jumps to **FIGHT**. Both paths keep attacks and damage disabled until that cue ends.
+The hero alternates between two calls per skill and queues consecutive casts behind the active line. Defeat, confirmed Rebirth and the start of the victory pose have priority over skill calls. A single speaker plays at a time. During boss entrances the challenge and reply use the temporarily locked action row. **Skip Intro** jumps to **FIGHT**. Both paths keep attacks and damage disabled until that cue ends.
 
 A shared 2.6-second cooldown limits attack and damage reactions. Repeating the same kind of reaction requires another 1.5 seconds. Skill calls and the victory cheer can interrupt a grunt. Grunts have no text overlay.
 
-[Listen to the hero and five bosses](docs/v0532/voice-preview.mp3). The English clips were synthesized offline with Kokoro v1.0, with custom vocal emphasis and dynamics. The game uses the recorded timing without changing pitch. No speech service or voice model runs on the phone. The shared hero bank is reused, and only the current boss clip is requested during an introduction. See [voice credits](assets/audio/voice/CREDITS.txt).
+[Watch the battlefield recording with game audio](docs/v0533/combat.mp4). The English clips were synthesized offline with Kokoro v1.0, with custom vocal emphasis and dynamics. The game uses the recorded timing without changing pitch. No speech service or voice model runs on the phone. The shared hero bank is reused, and only the current boss clip is requested during an introduction. See [voice credits](assets/audio/voice/CREDITS.txt).
 
 ## Cartoon artwork
 
@@ -31,7 +31,7 @@ The current chapter uses shared WebP sheets and regular enemy sprites. Clearing 
 
 ## Release caching
 
-Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=0532) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
+Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=0533) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
 
 ## Run
 
@@ -109,6 +109,8 @@ cast the strongest ready skill first. Basic attacks continue automatically.
 | Whirlwind Slash | 2 | 200% ATK | 5 seconds |
 | Shadow Dash | 4 | 300% ATK | 8 seconds |
 | Divine Blade | 6 | 600% ATK | 20 seconds |
+
+Divine Blade charges for a downward hit at 1.8 seconds and finishes recovery at 2.5 seconds. Wraiths cast orbs and Sentinels fire bolts. Their projectiles travel for 0.42 seconds and expire if the shooter dies. Turn on **Vibration** in Settings for impact and rare loot feedback on supported devices.
 
 Shadow Dash avoids incoming strikes for 0.36 seconds. Watch for the boss
 warning and time the dash near impact. One tap during a basic swing queues a

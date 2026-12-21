@@ -5,6 +5,7 @@ import {
   introDuration,
 } from './bosses.mjs'
 import {
+  flightTime,
   victoryEnd,
   approachTime,
   readyTime,
@@ -30,6 +31,7 @@ export class Battle {
   }
   reset(walking = false) {
     redirectFarm(this.player)
+    this.projectile = null
     this.pattern = bossPattern(this.player.stage)
     this.slow = this.burn = this.burnClock = 0
     this.pendingSkill = null
@@ -173,6 +175,7 @@ export class Battle {
     target.healthFraction = null
     target.life = Math.max(0, target.life - damage)
     if (!target.life) {
+      this.projectile = null
       this.warning = false
       if (target.boss && awardChest(this.player, this.random)) {
         advance(this.player, true)
@@ -229,7 +232,10 @@ export class Battle {
     this.busy = Math.max(0, this.busy - dt)
     if (
       this.pendingSkill &&
-      this.busy <= this.pendingSkill.duration * (1 - contact)
+      this.busy <=
+        this.pendingSkill.duration -
+          (this.pendingSkill.impact ?? this.pendingSkill.duration * contact) +
+          1e-9
     ) {
       const skill = this.pendingSkill
       this.pendingSkill = null
@@ -257,6 +263,25 @@ export class Battle {
       if (special && a.cooldown <= 0.95 && !this.warning) {
         this.warning = true
         this.emit('status', {})
+      }
+      if (a.shot) {
+        // The existing attack clock is the landing deadline, even across frame skips.
+        if (
+          a.shot === 'orb' &&
+          a.cooldown <= flightTime + 0.35 &&
+          !a.chanting
+        ) {
+          a.chanting = true
+          this.emit('projectile', { kind: 'chant' })
+        }
+        if (a.cooldown <= flightTime && !this.projectile) {
+          this.projectile = { kind: a.shot }
+          this.emit('projectile', this.projectile)
+        }
+        if (a.cooldown <= 0) {
+          this.projectile = null
+          a.chanting = false
+        }
       }
       if (a.cooldown > 0) continue
       a.cooldown += a.interval
