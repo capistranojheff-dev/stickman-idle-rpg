@@ -1,3 +1,4 @@
+import { starterMaterials, validMaterials } from './materials.mjs'
 import { redirectFarm } from './bosses.mjs'
 import { restoreRewards, validChest } from './chest.mjs'
 import { starterBag, validBag } from './equipment.mjs'
@@ -7,8 +8,27 @@ import { skills, skillState } from './skills.mjs'
 import { fresh } from './progression.mjs'
 import { offline, stages, lastStage, chapters } from './data.mjs'
 const key = 'stickman-idle-rpg:player',
-  version = 7
+  version = 9
 const migrations = {
+  8(data) {
+    const p = data.player
+    if (!p.materials) throw Error()
+    return {
+      ...data,
+      version: 9,
+      player: { ...p, materials: { dust: 0, ...p.materials } },
+    }
+  },
+  7(data) {
+    return {
+      ...data,
+      version: 8,
+      player: {
+        ...data.player,
+        materials: data.player.materials ?? starterMaterials(),
+      },
+    }
+  },
   6(data) {
     return { ...data, version: 7 }
   },
@@ -107,6 +127,7 @@ export function load(now = Date.now(), session) {
     if (
       (p.chest !== undefined && !validChest(p.chest)) ||
       !validBag(p.bag) ||
+      !validMaterials(p.materials) ||
       !values.every((n) => Number.isSafeInteger(n) && n >= 0) ||
       typeof p.lifetime.rebirths !== 'string' ||
       !/^(0|[1-9][0-9]*)$/.test(p.lifetime.rebirths) ||

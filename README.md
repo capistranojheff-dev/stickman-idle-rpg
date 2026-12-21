@@ -1,11 +1,11 @@
-# Stickman Idle RPG v0.5.4a · Blacksmith and Equipment Enhancement Foundation
+# Stickman Idle RPG v0.5.4c · Batch Selling, Dismantling and Crafting
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is bundled locally. No installation, build step, account or external assets are required.
 
 ## Audio
 
-Tap anywhere to enable Web Audio in Android Chrome. Open the gear beside the gold counter to adjust Music, Sound effects, Voice or Mute All. The sliders save immediately under `stickman-idle-rpg:audio`, independently of the version 7 character save. Hiding the page suspends playback. An already muted session stays silent.
+Tap anywhere to enable Web Audio in Android Chrome. Open the gear beside the gold counter to adjust Music, Sound effects, Voice or Mute All. The sliders save immediately under `stickman-idle-rpg:audio`, independently of the version 9 character save. Hiding the page suspends playback. An already muted session stays silent.
 
 The five chapter scores and the boss score are original eight-bar loops composed for this game. All instruments and sound effects were synthesized from scratch using oscillators, envelopes and filtered noise. No external samples are required. Files are mono Ogg Vorbis at 24 kHz. The game prioritizes compressed bytes for the current score and primes the enabled shared banks before the first tap. Playback and decoding use one Web Audio context created on a permitted gesture. Release-tagged URLs allow browser cache reuse across reloads. The victory fanfare uses the music slider and spans the sword lift and 1.5-second celebration.
 
@@ -31,7 +31,7 @@ The current chapter uses shared WebP sheets and regular enemy sprites. Clearing 
 
 ## Release caching
 
-Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=054a) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
+Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=054c) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
 
 ## Run
 
@@ -75,7 +75,7 @@ their original cells. The 40 slots include equipped items.
 Open **Hero** for the six equipment slots and a breakdown of total stats.
 Select a worn item to unequip it, or an empty slot to open the bag. You can
 sell unequipped gear for campaign gold after confirmation. Sales are permanent.
-Use **Lock Item** to protect an item from sale. Unlock it before selling.
+Use **Lock** to protect an item from sale. Unlock it before selling.
 
 ### Free boss chests
 
@@ -98,13 +98,34 @@ original stats and rarity labels. Repeat kills earn no extra first-clear bonus.
 Combat continues while you browse. A dot on Battle indicates a pending result.
 Quest and Shop are placeholders.
 
-## Blacksmith
+## Batch actions and crafting
 
-Inspect equipment in Bag or Hero, then tap **Blacksmith**. All six slots start at +0. Each success adds 10% of the original item stat, including fractional points. At +10 the bonus doubles. Enhancements survive Rebirth.
+In **Bag → Equipment**, choose **Batch Sell** for gold or **Batch Dismantle** for Magic Dust. Tap items or use the Normal and Epic selectors. Normal includes legacy Common gear. Automatic selection skips upgraded, Legendary and Mythic items. Manually selected valuable items require a second confirmation. Equipped or locked equipment cannot be sold or dismantled.
 
-Each attempt costs 10 × target level squared in campaign gold. Success chances from +1 through +10 are 100%, 100%, 100%, 90%, 80%, 70%, 60%, 45%, 30% and 20%. All remaining probability is failure. Destruction is disabled. Failure costs the displayed gold and keeps the current level. Continue reviews the next offer without spending gold.
+Review the exact amounts before confirming. Dust starts at 5 for Normal or Common, 8 for Uncommon, 12 for Rare, 20 for Epic, 40 for Legendary and 80 for Mythic or Mythical. Each upgrade level adds 10% of the base yield, rounded up once on the total per item.
 
-The bag stores the last outcome and enhancement level together with the updated balance in one save. Older items default to +0. Use one game tab at a time. Reload a stale tab if another tab has updated the save.
+Open **Upgrade → Crafting** from inspection, or **Bag → Materials → Crafting** even with no equipment. Select a recipe and quantity. Each Enhancement Stone costs 10 dust, Lucky Charm 25 and Protection Scroll 50. Dust stacks separately from the 40 slots and survives Rebirth.
+
+## Upgrade
+
+Inspect equipment in Bag or Hero, then tap **Upgrade**. All six slots start at +0. Each success adds 10% of the original item stat, including fractional points. At +10 the original item stat doubles. Enhancements survive Rebirth.
+
+Open **Bag → Materials** to see your stacks. New and migrating saves receive 2 Protection Scrolls, 3 Lucky Charms and 6 Enhancement Stones once. Each eligible boss victory adds 1 scroll, 1 charm and 4 stones when the chest drops, even with a full equipment bag. Each boss pays once per Rebirth. Materials survive Rebirth and use none of the 40 equipment slots.
+
+Each attempt costs 10 × target level squared in gold. Failure keeps the level. Destruction removes the item permanently, including equipped or locked items. Lock prevents selling and dismantling. Confirm any unprotected risk before spending.
+
+| Target | Stones | Success | Failure | Destruction |
+|---|---:|---:|---:|---:|
+| +1 to +3 | 0 | 100% | 0% | 0% |
+| +4 | 0 | 90% | 10% | 0% |
+| +5 | 0 | 80% | 20% | 0% |
+| +6 | 0 | 70% | 30% | 0% |
+| +7 | 1 | 60% | 35% | 5% |
+| +8 | 2 | 45% | 45% | 10% |
+| +9 | 3 | 30% | 55% | 15% |
+| +10 | 4 | 20% | 60% | 20% |
+
+One Protection Scroll converts all destruction risk to failure. One Lucky Charm adds 10 percentage points to success, taking from failure first and capping success at 100%. Select either or both before each attempt. Options with no benefit are disabled. The displayed odds include your selections. Every committed attempt consumes the shown gold, required stones and selected materials together. Use one game tab at a time. Reload a stale tab if another tab updated your save.
 
 ## Skills
 
@@ -148,6 +169,8 @@ can run without saving.
 
 ## Development
 
+- Save version 9 adds Magic Dust at zero without replacing existing stacks.
+- Save version 8 adds independent material stacks. The migration from version 7 grants the starter package once.
 - Save version 7 records boss stage IDs against the current Rebirth count. Earlier clears, unlocked stages and outstanding items establish past rewards. Old boss farms move to the previous regular stage after pending treasure is claimed.
 - `js/bosses.mjs` defines attack patterns and farming rules. `js/cinematics.mjs` draws procedural effects during the existing render pass.
 

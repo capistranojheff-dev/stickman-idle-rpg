@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.4c — Batch Selling, Dismantling and Crafting
+
+- Review single or batch sales and dismantling. Keep equipped and locked gear safe and require extra confirmation for upgraded, Legendary and Mythic gear.
+- Earn stackable Magic Dust and craft stones, charms or scrolls in chosen quantities. Save version 9 preserves existing materials and equipment.
+- Separate Upgrade and Crafting tabs under Equipment Upgrade. Existing upgrade costs, stats, protection and odds are unchanged.
+
+## 0.5.4b — Enhancement Materials and Equipment Protection
+
+- Add stackable materials to Bag, a one-time starter package and guaranteed materials alongside eligible boss chests. Save version 8 keeps equipment, enhancements and progress intact.
+- Require 1–4 stones for +7 through +10. Confirm permanent destruction risk, protect equipment with a scroll or increase success with a charm. Save all costs and results in one write.
+- Compare enhanced stats side by side and preview effective odds in wider, scrollable portrait dialogs.
+
 ## 0.5.4a — Blacksmith and Equipment Enhancement Foundation
 
 - Open the Blacksmith from Bag or Hero inspection for any equipment slot. Preview the next stat, price and effective odds through +10.

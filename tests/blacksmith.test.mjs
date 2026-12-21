@@ -6,8 +6,12 @@ import { addItem, validBag, manage } from '../js/equipment.mjs'
 import { slots } from '../js/items.mjs'
 import { load, save } from '../js/save.mjs'
 
-const funded = () => ({ ...fresh(), gold: 50000 })
-test('all ten effective rates and roll boundaries, including converted destruction', () => {
+const funded = () => ({
+  ...fresh(),
+  materials: { dust: 0, stone: 20, scroll: 10, charm: 10 },
+  gold: 50000,
+})
+test('all ten protected rates and roll boundaries, including converted destruction', () => {
   const rates = [100, 100, 100, 90, 80, 70, 60, 45, 30, 20]
   for (const [level, success] of rates.entries()) {
     for (const roll of [
@@ -19,9 +23,12 @@ test('all ten effective rates and roll boundaries, including converted destructi
       const p = funded(),
         item = p.bag.cells[0]
       item.enhancement = level
-      const offer = quote(item)
+      const offer = quote(item, { scroll: true })
       assert.deepEqual(offer, {
         success,
+        scroll: Number(level >= 6),
+        charm: 0,
+        stone: Math.max(0, level - 5),
         failed: 100 - success,
         destroyed: 0,
         target: level + 1,
@@ -32,6 +39,7 @@ test('all ten effective rates and roll boundaries, including converted destructi
         item,
         () => true,
         () => roll,
+        { scroll: true },
       )
       assert.equal(result.enhancement, level + Number(roll < success / 100))
       assert.equal(result.id, item.id)
@@ -61,6 +69,7 @@ for (const [slot, { key }] of Object.entries(slots)) {
           item,
           () => true,
           () => 0,
+          { confirmed: true },
         )
         assert.equal(stats(p)[key], base + (original * (10 + level)) / 10)
         assert.ok(item.locked && item.worn && validBag(p.bag))
