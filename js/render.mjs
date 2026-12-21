@@ -3,6 +3,10 @@ import {
   limitReach,
   contact,
   approachTime,
+  defeatTime,
+  raisedAt,
+  victoryEnd,
+  victoryArm,
   travelTime,
   recovery,
   attackPhase,
@@ -38,7 +42,42 @@ export class Renderer {
     const item = equipped(bag, 'Weapon')
     this.weapon = item ? definition(item.type) : null
   }
+  // Keep the displayed canvas intact until every replacement layer has decoded.
   resize(battle) {
+    const chapter = chapterAt(battle.player.stage)
+    const cartoon = !battle.player.classic
+    const request = (this.request = {})
+    this.retryAt = 0
+    if (cartoon && !this.atlas) this.canvas.style.visibility = 'hidden'
+    document.body.classList.toggle('cartoon', cartoon)
+    if (!cartoon) {
+      releaseArt()
+      this.tiles.clear()
+      this.install(battle, chapter, null)
+      return
+    }
+    this.loading = true
+    chapterArt(chapter.scene).then(
+      (art) => {
+        if (this.request === request) this.install(battle, chapter, art)
+      },
+      () => {
+        if (this.request !== request) return
+        releaseArt()
+        this.retryAt = performance.now() + 2000
+      },
+    )
+  }
+  ready(battle, now) {
+    if (this.loading) {
+      if (this.retryAt && now >= this.retryAt) this.resize(battle)
+      return false
+    }
+    if (this.chapter === chapterAt(battle.player.stage)) return true
+    this.resize(battle)
+    return false
+  }
+  install(battle, chapter, art) {
     const scale = Math.min(
       devicePixelRatio,
       battle.player.reduced ? 1.15 : 1.75,
@@ -51,36 +90,21 @@ export class Renderer {
       1,
       Math.round(this.canvas.clientHeight * scale),
     ))
-    this.chapter = chapterAt(battle.player.stage)
-    const cartoon = !battle.player.classic
-    if (!cartoon) {
-      releaseArt()
-      this.tiles.clear()
-    }
-    document.body.classList.toggle('cartoon', cartoon)
-    this.sprites = null
-    this.atlas = null
-    this.materials = null
+    this.chapter = chapter
+    this.canvas.style.visibility = ''
+    this.loading = false
+    this.sprites = this.atlas = this.materials = null
     for (const bar of this.bars) bar.cartoon = false
-    this.bg = landscape(w, h, this.chapter)
-    const surface = this.bg
-    if (cartoon)
-      chapterArt(this.chapter.scene)
-        .then(([[atlas, materials, Wraith, Sentinel], background, boss]) => {
-          if (this.bg !== surface) return
-          this.sprites = { Wraith, Sentinel, boss }
-          this.atlas = atlas
-          this.materials = materials
-          const ctx = surface.getContext('2d')
-          paintScene(ctx, background, this.chapter.scene, w, h)
-          this.draw(battle, 0, 0)
-        })
-        .catch(() => {
-          if (this.bg === surface) {
-            releaseArt()
-            document.body.classList.remove('cartoon')
-          }
-        })
+    if (art) {
+      const [[atlas, materials, Wraith, Sentinel], background, boss] = art
+      this.sprites = { Wraith, Sentinel, boss }
+      this.atlas = atlas
+      this.materials = materials
+      this.bg = document.createElement('canvas')
+      this.bg.width = w
+      this.bg.height = h
+      paintScene(this.bg.getContext('2d'), background, chapter.scene, w, h)
+    } else this.bg = landscape(w, h, chapter)
     this.draw(battle, 0, 0)
   }
   reset() {
@@ -147,8 +171,7 @@ export class Renderer {
   }
   draw(battle, time, dt) {
     const { units, intro, warning } = battle
-    if (this.chapter !== chapterAt(battle.player.stage))
-      return this.resize(battle)
+    if (this.loading || (!battle.player.classic && !this.atlas)) return
     this.opponent = units[1].name
     this.pattern = battle.pattern
     this.reduced = battle.player.reduced
@@ -163,7 +186,10 @@ export class Renderer {
     this.approach = battle.arrival
     this.guard = ease((battle.arrival - approachTime) / 0.24)
     this.victory =
-      this.dead === 1 && this.boss ? ease((this.age - 0.2) / 0.44) : 0
+      this.dead === 1 && this.boss
+        ? ease((this.age - defeatTime) / (raisedAt - defeatTime)) *
+          (1 - ease((this.age - victoryEnd) / 0.32))
+        : 0
     this.travel =
       this.dead === 1 && !this.boss
         ? ease((this.age - 0.34) / (travelTime - 0.34))
@@ -213,7 +239,11 @@ export class Renderer {
     }
     limitReach(this.distance, aspect, this.boss)
     for (let i = 0; i < 2; i++) {
-      if (i && battle.player.chest && (this.dead !== 1 || this.age > 0.64))
+      if (
+        i &&
+        battle.player.chest &&
+        (this.dead !== 1 || this.age > defeatTime)
+      )
         continue
       this.fighter(i, time, units[i].boss)
     }
@@ -263,9 +293,9 @@ export class Renderer {
     const bob = Math.sin(time * 4 + i * 2) * 2
     const remaining = this.boss ? Math.max(0, this.intro - 0.55) : this.approach
     const approach = ease(remaining / (this.boss ? 1.25 : approachTime))
-    const distance = i ? (this.boss ? 0 : 42) : this.walking ? 0 : 32
+    const distance = i ? (this.boss ? 0 : 42) : 38
     const walking = !i && this.travel ? Math.sin(Math.PI * this.travel) : 0
-    const advance = !i ? (this.pan || 0) * 17 : 0
+    const advance = !i ? this.travel * 17 : 0
     this.stride = Math.max(
       walking,
       distance ? 4 * approach * (1 - approach) : 0,
@@ -537,8 +567,16 @@ export class Renderer {
     path(i ? accent : '#fffde5', 0, 3, -78, 15, -74, 10, -71)
     path(i ? accent : '#fffde5', 0, 22, -78, 17, -74, 20, -71)
     path(accent, 6, -6, -60, 12, -57)
-    path(body, 8, 4, -53, 17, -38, 30, -44)
-    c.translate(30, -44)
+    const win = i ? 0 : this.victory
+    if (win) {
+      const arm = victoryArm(win, true)
+      path(body, 8, ...arm)
+      c.translate(arm[4], arm[5])
+      c.rotate(-win * 0.57)
+    } else {
+      path(body, 8, 4, -53, 17, -38, 30, -44)
+      c.translate(30, -44)
+    }
     if (spin) {
       c.rotate(phase * 4 * Math.PI)
       c.strokeStyle = '#80efffe0'

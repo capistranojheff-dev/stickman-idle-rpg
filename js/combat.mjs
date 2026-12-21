@@ -5,6 +5,7 @@ import {
   introDuration,
 } from './bosses.mjs'
 import {
+  victoryEnd,
   approachTime,
   readyTime,
   travelTime,
@@ -25,9 +26,9 @@ export class Battle {
     this.random = random
     this.player = player
     this.emit = emit
-    this.reset(true)
+    this.reset()
   }
-  reset(opening = false, walking = false) {
+  reset(walking = false) {
     redirectFarm(this.player)
     this.pattern = bossPattern(this.player.stage)
     this.slow = this.burn = this.burnClock = 0
@@ -50,9 +51,7 @@ export class Battle {
     }
     this.walking = walking
     this.arrival =
-      result || this.player.chest || this.intro
-        ? 0
-        : approachTime + (opening ? readyTime : 0)
+      result || this.player.chest || this.intro ? 0 : approachTime + readyTime
     if (result) this.units[result.kind === 'clear' ? 1 : 0].life = 0
   }
   claim(commit) {
@@ -116,12 +115,16 @@ export class Battle {
     Object.assign(unit, next)
     return true
   }
+  get entry() {
+    if (this.intro) return 'cinematic'
+    if (this.arrival > approachTime) return 'ready'
+    return this.arrival > 0 ? 'approach' : null
+  }
   get active() {
     return (
       !this.player.result &&
       !this.delay &&
-      !this.intro &&
-      !this.arrival &&
+      !this.entry &&
       this.units[0].life > 0 &&
       this.units[1].life > 0
     )
@@ -174,7 +177,7 @@ export class Battle {
       if (target.boss && awardChest(this.player, this.random)) {
         advance(this.player, true)
       }
-      this.delay = !i && !target.boss ? travelTime : 1.05
+      this.delay = target.boss ? victoryEnd : i ? 1.05 : travelTime
       this.queued = null
     }
     this.emit('strike', { i, damage, special, skill, critical, burn })
@@ -200,7 +203,7 @@ export class Battle {
         const won = this.units[1].life === 0
         const level = this.player.level
         const reward = advance(this.player, won)
-        if (!this.player.result) this.reset(false, true)
+        if (!this.player.result) this.reset(true)
         this.emit('round', { reward, levelUp: this.player.level > level })
       }
       return

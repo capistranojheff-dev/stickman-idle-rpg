@@ -1,5 +1,6 @@
 import { tiers } from './loot.mjs'
-export const dropStart = 0.66
+import { victoryEnd } from './motion.mjs'
+export const dropStart = victoryEnd
 export const landing = dropStart + 0.93
 export const reveal = 1.18
 export function drawChest(c, x, age, opening, rank, reduced = false) {

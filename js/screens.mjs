@@ -73,8 +73,8 @@ export function initScreens(battle, update, persist, signal) {
     portrait.c.fillRect(0, 0, 240, 320)
     portrait.c.setTransform(1.3, 0, 0, 1.6, -27, -324)
     portrait.setWeapon(p.bag)
-    portrait.fighter(0, 0, false)
-    if (document.body.classList.contains('cartoon'))
+    if (p.classic) portrait.fighter(0, 0, false)
+    else
       sharedArt()
         .then(([atlas, materials]) => {
           if (!portrait.canvas.isConnected) return

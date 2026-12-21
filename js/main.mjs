@@ -1,3 +1,5 @@
+import { chapterAt, lastStage } from './data.mjs'
+import { preloadChapter } from './cartoon.mjs'
 import { treasure } from './treasure.mjs'
 import { initScreens } from './screens.mjs'
 import { creditGold } from './currency.mjs'
@@ -99,6 +101,11 @@ for (const action of ['next', 'farm', 'retry', 'return']) {
 }
 function update() {
   updateUI()
+  const p = battle.player
+  if (!p.classic && p.result?.kind === 'clear' && p.stage < lastStage) {
+    // Warm only the next scene during the victory and chest sequence.
+    preloadChapter(chapterAt(p.stage + 1).scene)
+  }
   view.setWeapon(battle.player.bag)
   drop.refreshSpace()
 }
@@ -138,6 +145,7 @@ function loop(now) {
   sinceSave += dt
   if (messageTime > 0 && (messageTime -= dt) <= 0) toast.textContent = ''
   if (confirmation.open || graphics.open) return
+  if (!view.ready(battle, now)) return
   battle.tick(dt)
   updateSkills()
   if (!drop.revealed && (!battle.player.result || battle.player.chest)) {

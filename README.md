@@ -1,4 +1,4 @@
-# Stickman Idle RPG v0.5.2 · Natural Combat and Visual Polish
+# Stickman Idle RPG v0.5.2.1 · Critical Animation and Mobile UI Fix
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is bundled locally. No installation, build step, account or external assets are required.
@@ -9,7 +9,11 @@ All 50 stages use the cartoon swordsman, three regular enemy designs and five ch
 
 Tap the gear beside your gold to choose Low (reduced effects and resolution), Medium (default) or High (up to 60 FPS). **Use classic artwork** restores the original battle art. Players who already enabled reduced effects start on Low. Settings are optional fields in save version 7.
 
-Only the current chapter background and boss are requested alongside the common WebP sheets and regular enemy sprites. The static background is cached at the battlefield resolution. The two sprite sheets supply modular body parts, weapons, and gear. The same animation phases drive both rendering styles. No separate animation loop or sprite library is required.
+The current chapter uses shared WebP sheets and regular enemy sprites. Clearing a chapter preloads the next background and boss. The previous frame stays visible until all new artwork has decoded. Combat waits during loading. The static background is cached at the battlefield resolution. The two sprite sheets supply modular body parts, weapons, and gear. The same animation phases drive both rendering styles. No separate animation loop or sprite library is required.
+
+## Release caching
+
+Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=0521) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet and WebP URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
 
 ## Run
 
@@ -25,7 +29,7 @@ Hold the phone upright. On desktop the game stays in a centered portrait panel.
 
 ## Play
 
-The swordsman starts in a short guard stance. Regular opponents approach before either side can attack or cast. After a win, the hero walks into the next encounter. Bosses retain their cinematic entrances and the hero raises his sword while treasure is pending.
+Each regular encounter starts with a 0.5 second guard and a 0.9 second approach before either side can attack or cast. After a win, the hero walks into the next encounter. Bosses retain their cinematic entrances and the hero raises his sword for 1.5 seconds before the treasure drops.
 
 The swordsman fights automatically. Spend gold on Attack, Max HP and Defense.
 Each victory awards gold and EXP. Leveling improves all three stats.

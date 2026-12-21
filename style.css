@@ -21,7 +21,7 @@ main {
   grid-template-columns: minmax(0, 1fr);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --nav: calc(clamp(54px, 7.6dvh, 68px) + var(--safe-bottom));
-  --orb: clamp(56px, 8.5dvh, 64px);
+  --orb: clamp(64px, 18vw, 72px);
   position: relative;
   grid-template-rows:
     8.5% minmax(0, 1fr) calc(var(--orb) + 24px) max(180px, 33%)
@@ -1218,7 +1218,7 @@ header {
   width: min(14cqw, 7.6cqh);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #502644 url('assets/actors.webp') 0 0/300% 300%;
+  background: #502644 url('assets/actors.webp?v=0521') 0 0/300% 300%;
   box-shadow:
     0 0 0 2px #ffda75,
     0 2px 5px black;
@@ -1407,14 +1407,14 @@ nav svg {
   display: none;
 }
 .cartoon svg[data-slot] {
-  background: url(assets/gear.webp) var(--pos) / 300% 300% no-repeat;
+  background: url(assets/gear.webp?v=0521) var(--pos) / 300% 300% no-repeat;
   filter: var(--finish) !important;
 }
 .cartoon nav button:nth-child(-n + 3):before {
   content: '';
   width: 62%;
   aspect-ratio: 1;
-  background: url(assets/gear.webp) var(--pos) / 300% 300% no-repeat;
+  background: url(assets/gear.webp?v=0521) var(--pos) / 300% 300% no-repeat;
 }
 .cartoon nav button:nth-child(-n + 3):before {
   width: clamp(22px, 3.5dvh, 29px);
@@ -1466,8 +1466,10 @@ nav svg {
 }
 #skills button:not(#auto) svg {
   flex: none;
-  width: 68%;
-  height: 68%;
+  width: 82%;
+  height: 82%;
+  padding: 0;
+  border-radius: 0;
   max-height: none;
   box-shadow: none;
   background: none;
@@ -1491,14 +1493,14 @@ nav svg {
 }
 #skills button.locked:not(#auto) svg {
   filter: none;
-  width: 48%;
-  height: 48%;
+  width: 58%;
+  height: 58%;
   opacity: 1;
 }
 #skills small {
   position: static;
-  font-size: 11px;
-  line-height: 13px;
+  font-size: 12px;
+  line-height: 14px;
   color: white;
 }
 #skills b:not(:empty) {

@@ -58,3 +58,58 @@ test('graphics preferences survive save, reload and Rebirth without consuming ge
   assert.equal(q.classic, true)
   assert.deepEqual(q.bag, p.bag)
 })
+
+test('preloading preserves the displayed scene until the last sprite decodes', async (t) => {
+  const { preloadChapter } = await import('../js/cartoon.mjs')
+  let release
+  const gate = new Promise((resolve) => (release = resolve))
+  const loaded = []
+  globalThis.Image = class {
+    async decode() {
+      loaded.push(this.src.pathname)
+      if (this.src.pathname.endsWith('unit-castle.webp')) await gate
+    }
+  }
+  t.after(() => {
+    releaseArt()
+    delete globalThis.Image
+  })
+  const first = chapterArt('forest')
+  await first
+  preloadChapter('castle')
+  preloadChapter('castle')
+  assert.equal(chapterArt('forest'), first)
+  assert.equal(loaded.length, 7)
+  let swapped = false
+  const next = chapterArt('castle').then(() => (swapped = true))
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(swapped, false)
+  release()
+  await next
+  assert.ok(swapped)
+  assert.equal(loaded.length, 7)
+})
+
+test('the sword holds for 1.5 seconds before the chest can drop', async () => {
+  const { defeatTime, raisedAt } = await import('../js/motion.mjs')
+  const { dropStart, landing } = await import('../js/treasure-art.mjs')
+  assert.ok(raisedAt > defeatTime)
+  assert.equal(dropStart - raisedAt, 1.5)
+  assert.ok(landing > dropStart)
+})
+
+test('HTML, module graph, stylesheet and CSS artwork share one release', async () => {
+  const html = await readFile('index.html', 'utf8')
+  const css = await readFile('style.css', 'utf8')
+  const version = html.match(/name="version" content="([^"]+)"/)[1]
+  const tag = version.replaceAll('.', '')
+  assert.ok(html.includes('Version ' + version + '<'))
+  assert.ok(html.includes('style.css?v=' + tag + '"'))
+  const { readdir } = await import('node:fs/promises')
+  for (const file of await readdir('js')) {
+    if (file.endsWith('.mjs'))
+      assert.ok(html.includes('js/' + file + '?v=' + tag + '"'), file)
+  }
+  for (const [, query] of css.matchAll(/\.webp([^)'"]*)/g))
+    assert.equal(query, '?v=' + tag)
+})

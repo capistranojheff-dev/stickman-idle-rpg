@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2.1 — Critical Animation and Mobile UI Fix
+
+- Start regular encounters and retries with a 0.5 second ready stance and 0.9 second approach. Freeze attacks, damage and skill casting until entry ends.
+- Finish the boss defeat, raise the sword and hold it for 1.5 seconds before dropping the saved chest. Keep the existing one-per-cycle limit.
+- Preload the next chapter on clear, hold the last cartoon frame during decoding and retry failed loads. Only draw classic characters by explicit choice.
+- Increase the visible skill circles to 64–72 CSS pixels and enlarge the SVG icons and lock labels.
+- Version the page, module graph, stylesheet and artwork together. Save version 7 remains unchanged.
+
 ## 0.5.2 — Natural Combat and Visual Polish
 
 - Add an opening guard stance and a brief approach before regular fights. Block attacks and skills during entry.
