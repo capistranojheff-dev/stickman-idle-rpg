@@ -76,6 +76,7 @@ export function enhance(
       }
   spendGold(player, q.cost)
   player.materials = {
+    ...materials,
     stone: materials.stone - q.stone,
     scroll: materials.scroll - q.scroll,
     charm: materials.charm - q.charm,

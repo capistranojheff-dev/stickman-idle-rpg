@@ -1218,7 +1218,7 @@ header {
   width: min(14cqw, 7.6cqh);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #502644 url('assets/actors.webp?v=054b') 0 0/300% 300%;
+  background: #502644 url('assets/actors.webp?v=054c') 0 0/300% 300%;
   box-shadow:
     0 0 0 2px #ffda75,
     0 2px 5px black;
@@ -1407,14 +1407,14 @@ nav svg {
   display: none;
 }
 .cartoon svg[data-slot] {
-  background: url(assets/gear.webp?v=054b) var(--pos) / 300% 300% no-repeat;
+  background: url(assets/gear.webp?v=054c) var(--pos) / 300% 300% no-repeat;
   filter: var(--finish) !important;
 }
 .cartoon nav button:nth-child(-n + 3):before {
   content: '';
   width: 62%;
   aspect-ratio: 1;
-  background: url(assets/gear.webp?v=054b) var(--pos) / 300% 300% no-repeat;
+  background: url(assets/gear.webp?v=054c) var(--pos) / 300% 300% no-repeat;
 }
 .cartoon nav button:nth-child(-n + 3):before {
   width: clamp(22px, 3.5dvh, 29px);
@@ -1873,4 +1873,174 @@ main:has(#skipIntro:not([hidden]) + #speech:not([hidden])) #alert {
 }
 .cartoon .plate svg[data-slot='Weapon'] {
   clip-path: inset(0 0 5% 0);
+}
+/* Inventory actions and the shared upgrade / crafting sheet */
+#panel .bag-tabs,
+#panel .open-craft {
+  margin-bottom: 12px;
+}
+#panel .open-craft,
+#panel .batch button,
+#itemDialog .bag-tabs button[aria-pressed='false'] {
+  background: #263453;
+  color: #ffe4a2;
+  border: 1px solid #7584a8;
+  min-height: 48px;
+  height: auto;
+  padding: 6px 4px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+#panel .batch {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #151e38;
+  padding: 9px;
+  border: 1px solid #53648a;
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+.filters,
+.quantity {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+#panel .batch .bag-tabs {
+  margin: 7px 0;
+}
+.batch p {
+  margin: 0;
+  color: #ffda83;
+}
+#panel .batch [data-review] {
+  background: #ffca64;
+  color: #432307;
+}
+#panel .batch button:disabled,
+#panel .cell:disabled {
+  opacity: 0.48;
+}
+#panel .cell[aria-pressed='true'] {
+  border: 3px solid #ffdb70;
+  background: #483b25;
+  box-shadow: inset 0 0 15px #e39432;
+}
+.cell[aria-pressed='true']:after {
+  content: '✓';
+  position: absolute;
+  right: 0;
+  top: 0;
+  border-radius: 50%;
+  background: #ffdc7e;
+  color: #281a0c;
+  width: 21px;
+  height: 21px;
+  font-size: 16px;
+  line-height: 21px;
+}
+#itemDialog .bag-tabs {
+  margin: 0 0 4px;
+}
+#itemDialog .recipes button,
+.dust-balance,
+.receipt div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dust-balance {
+  justify-content: center;
+  color: #ffe3a2;
+  font-size: 19px;
+}
+.dust-balance svg,
+.recipes svg {
+  width: 54px;
+  flex: none;
+}
+.recipes {
+  display: grid;
+  gap: 8px;
+}
+#itemDialog .recipes button {
+  background: #121d38;
+  border: 1px solid #465982;
+  color: #eff3ff;
+  text-align: left;
+  border-radius: 12px;
+  box-shadow: none;
+  padding: 8px;
+}
+#itemDialog .recipes button[aria-pressed='true'] {
+  border-color: #ffd464;
+  background: #374161;
+  color: #ffde8d;
+}
+.recipes b {
+  margin-left: auto;
+}
+.recipes small {
+  display: block;
+  color: #c1d5f8;
+  font-size: 14px;
+  margin-top: 4px;
+}
+.quantity {
+  grid-template-columns: 52px 1fr 52px;
+}
+.quantity input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: white;
+  background: #101732;
+  border: 1px solid #7182ae;
+  border-radius: 10px;
+  text-align: center;
+}
+.receipt {
+  max-height: 40dvh;
+  overflow: auto;
+}
+.receipt div {
+  justify-content: space-between;
+  text-align: left;
+  padding: 10px;
+  border-bottom: 1px solid #495575;
+}
+.receipt b,
+.forge [role='status'] {
+  color: #85ffbf;
+}
+@media (max-height: 560px) {
+  #panel .batch {
+    position: static;
+  }
+}
+#itemDialog .recipes button {
+  flex-direction: row;
+  justify-content: flex-start;
+}
+#itemDialog .recipes span {
+  display: block;
+  min-width: 0;
+}
+#itemDialog .recipes small {
+  display: block;
+  font-size: 14px;
+}
+#itemDialog .recipes b {
+  max-width: 32%;
+  overflow-wrap: anywhere;
+}
+#itemDialog .bag-tabs button[aria-pressed='false'] {
+  box-shadow: none;
+}
+#panel .supply.dust {
+  --glow: #ffbf55;
+}
+#panel .batch button {
+  font-size: clamp(14px, 3.7vw, 16px);
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.4c — Batch Selling, Dismantling and Crafting
+
+- Review single or batch sales and dismantling. Keep equipped and locked gear safe and require extra confirmation for upgraded, Legendary and Mythic gear.
+- Earn stackable Magic Dust and craft stones, charms or scrolls in chosen quantities. Save version 9 preserves existing materials and equipment.
+- Separate Upgrade and Crafting tabs under Equipment Upgrade. Existing upgrade costs, stats, protection and odds are unchanged.
+
 ## 0.5.4b — Enhancement Materials and Equipment Protection
 
 - Add stackable materials to Bag, a one-time starter package and guaranteed materials alongside eligible boss chests. Save version 8 keeps equipment, enhancements and progress intact.

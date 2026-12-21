@@ -1,3 +1,13 @@
+import {
+  available,
+  autoPick,
+  review,
+  exchange,
+  dustValue,
+  recipes,
+  craftOffer,
+  craft,
+} from './workshop.mjs'
 import { materials, art } from './material-art.mjs'
 import { icon, color } from './art.mjs'
 import { gearStats, quote, enhance, affordable } from './blacksmith.mjs'
@@ -32,8 +42,11 @@ export function initScreens(battle, update, persist, signal) {
     selected = null,
     offerItem = null,
     nextAttemptAt = 0,
-    confirming = false,
+    batch = null,
+    pending = null,
+    order = null,
     shownLevel
+  const picked = new Set()
   nav.innerHTML = Object.entries(tabs)
     .map(
       ([name, path]) =>
@@ -46,13 +59,123 @@ export function initScreens(battle, update, persist, signal) {
     const d = gearStats(item)
     return `<button class="cell" data-id="${item.id}" style="--rarity:${color(d)}" aria-label="${d.name}, ${d.rarity}${item.worn ? ', equipped' : ''}">${icon(d)}<span>${value(d)}</span>${item.locked ? '<i class="padlock" aria-label="Locked"></i>' : ''}${item.worn ? '<b>✓</b>' : ''}</button>`
   }
+  function resetBatch(mode = null) {
+    batch = mode
+    picked.clear()
+  }
+  function batchBar() {
+    if (!batch)
+      return `<div class="bag-tabs"><button data-mode="sell">Batch Sell</button><button data-mode="dismantle">Batch Dismantle</button></div><p class="hint">Tap gear to inspect it. ✓ Equipped</p>`
+    return `<div class="batch"><div class="filters"><button data-filter="Normal">Select Normal</button><button data-filter="Epic">Select Epic</button><button data-filter="clear">Deselect All</button></div>
+   <div class="bag-tabs"><button data-mode="">Cancel</button><button data-review disabled>Review ${batch === 'sell' ? 'Sale' : 'Dismantle'}</button></div>
+   <p role="status"></p></div>`
+  }
+  function totals() {
+    const q = review(p, [...picked], batch)
+    panel.querySelector('.batch p').textContent =
+      picked.size +
+      ' selected · ' +
+      (q?.total ?? 0) +
+      (batch === 'sell' ? ' Gold' : ' Magic Dust')
+    panel.querySelector('[data-review]').disabled = !q
+    for (const el of panel.querySelectorAll('.cell[data-id]')) {
+      const item = p.bag.cells.find((i) => i?.id === Number(el.dataset.id))
+      el.disabled = !available(item)
+      el.setAttribute('aria-pressed', picked.has(item))
+    }
+  }
+  function reviewItems(items, mode) {
+    pending = review(p, items, mode)
+    if (!pending) return
+    const sell = mode === 'sell'
+    dialog.innerHTML = `<h1 id="itemName">${sell ? 'Sell' : 'Dismantle'} ${items.length} item${items.length === 1 ? '' : 's'}?</h1>
+   <div class="receipt">${items.map((i) => `<div><span>${gearStats(i).name} · ${gearStats(i).rarity}</span><b>+${sell ? gearStats(i).price : dustValue(i)}</b></div>`).join('')}</div>
+   <p>Receive <strong>${pending.total} ${sell ? 'Gold' : 'Magic Dust'}</strong></p>
+   <p class="compare">These items will be removed permanently.</p>
+   <div class="choices"><button class="muted" data-action="${batch ? 'cancel' : 'inspect'}">Cancel</button><button data-action="confirm">Confirm ${sell ? 'Sale' : 'Dismantle'}</button></div>`
+    if (!dialog.open) dialog.showModal()
+    dialog.scrollTop = 0
+    dialog.querySelector('button').focus({ preventScroll: true })
+  }
+  function finishExchange() {
+    if (!pending) return
+    const q = pending
+    if (
+      q.valuable.length &&
+      !window.confirm(
+        'Valuable gear selected: ' +
+          q.valuable.map((i) => gearStats(i).name).join(', ') +
+          '. Permanently ' +
+          q.mode +
+          ' these items?',
+      )
+    )
+      return
+    pending = null
+    if (!exchange(p, q, persist, true)) {
+      dialog.querySelector('.compare').textContent =
+        'Transaction failed. No items removed.'
+      dialog.querySelector('[data-action="confirm"]').disabled = true
+      return
+    }
+    resetBatch()
+    dialog.close()
+    update()
+    renderBag()
+    panel.scrollTop = 0
+  }
+  function upgradeTabs(crafting) {
+    return `<h1 id="itemName">EQUIPMENT UPGRADE</h1><div class="bag-tabs"><button data-action="smith" aria-pressed="${!crafting}" ${selected === null ? 'disabled' : ''}>Upgrade</button><button data-action="crafting" aria-pressed="${crafting}">Crafting</button></div>`
+  }
+  function crafting(key = 'stone', message = '') {
+    offerItem = null
+    dialog.innerHTML = `<div class="forge">${upgradeTabs(true)}
+   <div class="dust-balance">${art.dust} Magic Dust · ${p.materials.dust}</div>
+   <div class="recipes">${Object.entries(recipes)
+     .map(
+       ([k, cost]) =>
+         `<button data-recipe="${k}" aria-pressed="${key === k}">${art[k]}<span>${materials[k][0]}<small>${cost} dust each</small></span><b>×${p.materials[k]}</b></button>`,
+     )
+     .join('')}</div>
+   <label for="quantity">Quantity</label>
+   <div class="quantity"><button data-step="-1" aria-label="Decrease quantity">−</button><input id="quantity" type="number" min="1" step="1" value="1" inputmode="numeric"><button data-step="1" aria-label="Increase quantity">+</button></div>
+   <div class="cost"></div><div role="status">${message}</div>
+   <div class="choices"><button class="muted" data-action="${selected === null ? 'cancel' : 'inspect'}">Back</button><button data-action="craft">Craft</button></div></div>`
+    if (!dialog.open) dialog.showModal()
+    dialog.scrollTop = 0
+    refreshCraft()
+  }
+  function refreshCraft() {
+    const key = dialog.querySelector('[data-recipe][aria-pressed=true]')
+      ?.dataset.recipe
+    if (!key) return
+    const count = dialog.querySelector('#quantity').valueAsNumber
+    order = craftOffer(p.materials, key, count)
+    dialog.querySelector('[data-action="craft"]').disabled = !order
+    dialog.querySelector('.cost').textContent =
+      Number.isSafeInteger(count * recipes[key]) &&
+      Number.isSafeInteger(count) &&
+      count > 0
+        ? 'Cost · ' +
+          count * recipes[key] +
+          ' Magic Dust' +
+          (order ? '' : ' · Insufficient resources')
+        : 'Enter a positive whole number'
+  }
+  dialog.addEventListener(
+    'input',
+    (e) => {
+      if (e.target.id === 'quantity') refreshCraft()
+    },
+    { signal },
+  )
   function renderBag() {
     const used = p.bag.cells.filter(Boolean).length
     const tabs = `<div class="bag-tabs"><button data-bag="gear" aria-pressed="${!materialsOpen}">Equipment</button><button data-bag="supplies" aria-pressed="${materialsOpen}">Materials</button></div>`
     if (materialsOpen) {
       panel.innerHTML =
         tabs +
-        '<h2>Materials</h2>' +
+        '<h2>Materials</h2><button class="open-craft" data-open>Crafting</button>' +
         Object.entries(materials)
           .map(
             ([k, [name, desc]]) =>
@@ -64,8 +187,9 @@ export function initScreens(battle, update, persist, signal) {
     }
     panel.innerHTML =
       tabs +
-      `<h2>Bag · ${used} / ${capacity}</h2><p class="hint">Tap an item to compare or equip it. ✓ Equipped</p>
+      `<h2>Bag · ${used} / ${capacity}</h2>${batchBar()}
      <div class="cells">${p.bag.cells.map(cell).join('')}</div>`
+    if (batch) totals()
   }
   function drawStats() {
     shownLevel = p.level
@@ -116,6 +240,7 @@ export function initScreens(battle, update, persist, signal) {
     drawStats()
   }
   function show(name) {
+    resetBatch()
     tab = name
     for (const button of nav.children)
       button.setAttribute('aria-pressed', String(button.dataset.tab === name))
@@ -150,27 +275,23 @@ export function initScreens(battle, update, persist, signal) {
     return `<div class="pair">${card(item, 'SELECTED ITEM')}${card(other, 'CURRENTLY EQUIPPED')}</div>
       <p class="compare ${diff > 0 ? 'gain' : diff < 0 ? 'loss' : ''}">${stat.label} ${diff > 0 ? '+' : ''}${diff}${suffix(stat.key)}${!diff ? ' · Unchanged' : ''}</p>`
   }
-  function inspect(id, selling = false) {
+  function inspect(id) {
     const item = p.bag.cells.find((i) => i?.id === id)
     if (!item) return
     selected = id
-    confirming = selling
+    pending = null
     offerItem = null
     const d = gearStats(item)
     dialog.style.setProperty('--rarity', color(d))
     dialog.innerHTML = `<h1 id="itemName">Equipment</h1>${comparison(item)}
-      ${
-        selling
-          ? `<p>Sell ${d.name} for ${d.price} gold? This is permanent.</p>
-      <div class="choices"><button class="muted" data-action="inspect">Cancel</button><button data-action="confirm">Confirm Sale</button></div>`
-          : `
       <div class="smith-grid">
        <button data-action="${item.worn ? 'unequip' : 'equip'}">${item.worn ? 'Unequip' : 'Equip'}</button>
-       <button data-action="smith">Blacksmith</button>
+       <button data-action="smith">Upgrade</button>
        <button class="muted" data-action="lock">${item.locked ? 'Unlock' : 'Lock'}</button>
        <button class="muted" data-action="sell" ${item.worn || item.locked ? 'disabled' : ''}>Sell · ${d.price} Gold</button>
-      </div><button class="close-item" data-action="cancel">Close</button>`
-      }`
+       <button class="muted" data-action="dismantle" ${available(item) ? '' : 'disabled'}>Dismantle · ${dustValue(item)} Dust</button>
+       <button class="muted" data-action="cancel">Close</button>
+      </div>`
     if (!dialog.open) dialog.showModal()
     dialog.scrollTop = 0
     dialog
@@ -206,7 +327,7 @@ export function initScreens(battle, update, persist, signal) {
     const mod = (k) =>
       `<label>${art[k]}<span>${materials[k][0]} × <b data-count="${k}"></b><small>${k === 'scroll' ? 'No destruction' : '+10 points to success'}</small></span><input type="checkbox" name="${k}"></label>`
     dialog.innerHTML = `<div class="forge">
-    <h1 id="itemName">Blacksmith</h1>
+    ${upgradeTabs(false)}
     <div class="smith-head"><div class="plate">${icon(d)}</div><div><strong>${gearStats(item, 0).name} +${item.enhancement ?? 0}</strong><div class="tier">${d.rarity} · ${d.slot}</div>${slots[d.slot].label}</div></div>
     <div role="status">${message}</div>
     ${
@@ -217,9 +338,9 @@ export function initScreens(battle, update, persist, signal) {
     <div>${art.stone}<span>Enhancement Stone<small>${q.stone} required · <b data-count="stone"></b> owned</small></span></div></div>
     <div>Cost <strong>${q.cost} Gold</strong> · Owned <b data-count="gold"></b></div>
     <small>Each attempt spends the cost and selected materials.</small>`
-        : '<b>Maximum enhancement reached</b>'
+        : '<b>Maximum upgrade reached</b>'
     }
-    <div class="choices"><button class="muted" data-action="inspect">Back</button>${q ? `<button data-action="forge">Enhance +${q.target}</button>` : ''}</div></div>`
+    <div class="choices"><button class="muted" data-action="inspect">Back</button>${q ? `<button data-action="forge">Upgrade +${q.target}</button>` : ''}</div></div>`
     refreshOffer()
     dialog.scrollTop = 0
     dialog
@@ -268,7 +389,7 @@ export function initScreens(battle, update, persist, signal) {
       dialog.innerHTML = `<h1 id="itemName">Equipment destroyed</h1><p>${gearStats(item).name} was permanently removed.</p><button data-action="cancel">Close</button>`
       return
     }
-    dialog.innerHTML = `<h1 id="itemName">${result.lastSuccess ? 'Enhancement successful' : 'Enhancement failed'}</h1>
+    dialog.innerHTML = `<h1 id="itemName">${result.lastSuccess ? 'Upgrade successful' : 'Upgrade failed'}</h1>
      ${comparison(result)}
      <p>${q.cost} Gold spent · ${p.gold} left</p><div class="choices"><button class="muted" data-action="inspect">Back</button><button data-action="smith">Continue</button></div>`
     dialog.scrollTop = 0
@@ -276,7 +397,31 @@ export function initScreens(battle, update, persist, signal) {
   }
   function select(e) {
     const button = e.target.closest('button')
+    if (!button) return
+    if (button.hasAttribute('data-open')) {
+      selected = null
+      return crafting()
+    }
+    if (button.hasAttribute('data-mode')) {
+      resetBatch(button.dataset.mode || null)
+      return renderBag()
+    }
+    if (batch && button.hasAttribute('data-review'))
+      return reviewItems([...picked], batch)
+    if (batch && button.dataset.filter) {
+      if (button.dataset.filter === 'clear') picked.clear()
+      else
+        for (const i of p.bag.cells)
+          if (autoPick(i, button.dataset.filter)) picked.add(i)
+      return totals()
+    }
+    if (batch && button.dataset.id) {
+      const i = p.bag.cells.find((i) => i?.id === Number(button.dataset.id))
+      if (available(i)) picked.has(i) ? picked.delete(i) : picked.add(i)
+      return totals()
+    }
     if (button?.dataset.bag) {
+      resetBatch()
       materialsOpen = button.dataset.bag === 'supplies'
       renderBag()
       panel.scrollTop = 0
@@ -289,17 +434,44 @@ export function initScreens(battle, update, persist, signal) {
   dialog.addEventListener(
     'click',
     (e) => {
-      const action = e.target.closest('button')?.dataset.action
+      const btn = e.target.closest('button')
+      if (!dialog.open || !btn || btn.disabled) return
+      const { action, recipe, step } = btn.dataset
+      if (recipe) return crafting(recipe)
+      if (step) {
+        const input = dialog.querySelector('#quantity')
+        input.value = Math.max(1, (input.valueAsNumber || 0) + Number(step))
+        return refreshCraft()
+      }
+      if (action === 'crafting') return crafting()
+      if (action === 'craft') {
+        if (!order || performance.now() < nextAttemptAt) return
+        const q = order
+        order = null
+        nextAttemptAt = performance.now() + 550
+        const saved = craft(p, q, persist)
+        if (materialsOpen && tab === 'Bag') renderBag()
+        return crafting(
+          q.key,
+          saved
+            ? 'Crafted ' + q.count + ' × ' + materials[q.key][0]
+            : 'Save failed. No dust spent.',
+        )
+      }
       if (!dialog.open || !action) return
       if (action === 'inspect') return inspect(selected)
       if (action === 'smith') return smith()
       if (action === 'forge') return attempt()
       if (action === 'cancel') return dialog.close()
-      if (action === 'sell') return inspect(selected, true)
-      if ((action === 'confirm') !== confirming) return
+      if (action === 'confirm') return finishExchange()
+      if (action === 'sell' || action === 'dismantle')
+        return reviewItems(
+          [p.bag.cells.find((i) => i?.id === selected)],
+          action,
+        )
       const prior = structuredClone(p.bag),
         gold = p.gold
-      if (!manage(p, selected, action === 'confirm' ? 'sell' : action)) return
+      if (!manage(p, selected, action)) return
       if (!persist()) {
         p.bag = prior
         p.gold = gold
@@ -314,8 +486,7 @@ export function initScreens(battle, update, persist, signal) {
       }
       battle.refreshGear()
       update()
-      if (action === 'confirm') dialog.close()
-      else inspect(selected)
+      inspect(selected)
       if (tab === 'Hero') renderHero()
       else {
         const offset = panel.scrollTop
@@ -329,6 +500,11 @@ export function initScreens(battle, update, persist, signal) {
     show,
     round() {
       refreshOffer()
+      if (p.chest && dialog.open && dialog.querySelector('[data-recipe]'))
+        crafting(
+          dialog.querySelector('[data-recipe][aria-pressed=true]').dataset
+            .recipe,
+        )
       if (tab === 'Bag' && materialsOpen && p.chest) renderBag()
       battleButton.classList.toggle(
         'waiting',

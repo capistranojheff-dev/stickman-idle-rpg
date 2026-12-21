@@ -8,10 +8,10 @@ import { load, save } from '../js/save.mjs'
 
 const funded = () => ({
   ...fresh(),
-  materials: { stone: 20, scroll: 10, charm: 10 },
+  materials: { dust: 0, stone: 20, scroll: 10, charm: 10 },
   gold: 50000,
 })
-test('all ten effective rates and roll boundaries, including converted destruction', () => {
+test('all ten protected rates and roll boundaries, including converted destruction', () => {
   const rates = [100, 100, 100, 90, 80, 70, 60, 45, 30, 20]
   for (const [level, success] of rates.entries()) {
     for (const roll of [

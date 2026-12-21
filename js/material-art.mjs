@@ -1,5 +1,14 @@
 // Small reusable silhouettes, facets and enamel details in a 96-unit grid.
 const shapes = {
+  dust: `<path fill="#ac632f" d="M35 8H61L58 25H38Z"/>
+  <path fill="#643695" d="M33 19H63V32Q97 57 72 82Q48 96 24 82Q0 57 33 32Z"/>
+  <path fill="#98ddff" d="M38 29H58V36Q92 60 68 78Q48 88 28 78Q4 60 38 36Z"/>
+  <path fill="#6042aa" d="M23 56Q39 45 54 55T74 54Q79 83 47 82Q18 81 23 56Z"/>
+  <path fill="#f3ac42" d="M25 65L38 56L45 60L57 48L74 65Q72 80 48 81Q27 80 25 65Z"/>
+  <path fill="#ffcc50" d="M30 17H66V28H30Z"/>
+  <path stroke="#fff4bd" d="M34 20H56M28 48L35 41"/>
+  <path fill="#fffde2" stroke="none" d="M47 37L50 49L60 51L50 54L47 67L44 54L34 51L44 49Z M64 58L67 64L73 66L67 68L64 74L62 68L56 66L62 64Z"/>
+  <g fill="#fff5a5" stroke="none"><circle cx="37" cy="69" r="4"/><circle cx="54" cy="73" r="3"/><circle cx="62" cy="42" r="3"/></g>`,
   scroll: `<g transform="rotate(21 48 48)">
  <path fill="#ffce73" d="M17 18H75V76H18Q26 51 17 18Z"/>
  <path fill="#fff1b0" stroke="none" d="M23 22H66L70 72H27Z"/>
@@ -24,6 +33,10 @@ const shapes = {
  <path fill="#fffbbd" stroke="none" d="M46 24L49 34L60 36L50 40L46 53L42 40L30 36L42 33Z"/>`,
 }
 export const materials = {
+  dust: [
+    'Magic Dust',
+    'Dismantle spare gear to earn dust. Spend it in Crafting.',
+  ],
   scroll: [
     'Protection Scroll',
     'Turns all destruction risk into failure for one attempt.',

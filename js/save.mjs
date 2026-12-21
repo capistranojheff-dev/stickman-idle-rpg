@@ -8,8 +8,17 @@ import { skills, skillState } from './skills.mjs'
 import { fresh } from './progression.mjs'
 import { offline, stages, lastStage, chapters } from './data.mjs'
 const key = 'stickman-idle-rpg:player',
-  version = 8
+  version = 9
 const migrations = {
+  8(data) {
+    const p = data.player
+    if (!p.materials) throw Error()
+    return {
+      ...data,
+      version: 9,
+      player: { ...p, materials: { dust: 0, ...p.materials } },
+    }
+  },
   7(data) {
     return {
       ...data,

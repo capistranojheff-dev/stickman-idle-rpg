@@ -59,7 +59,12 @@ test('destruction requires consent, removes worn bonuses and stays removed after
   const restored = load(1).player
   assert.equal(restored.bag.cells[0], null)
   assert.equal(restored.gold, 1000)
-  assert.deepEqual(restored.materials, { scroll: 2, charm: 2, stone: 2 })
+  assert.deepEqual(restored.materials, {
+    dust: 0,
+    scroll: 2,
+    charm: 2,
+    stone: 2,
+  })
 })
 test('protected failure, boosted success and resource rollback', () => {
   for (const roll of [0.29, 0.3, 0.99]) {
@@ -76,7 +81,7 @@ test('protected failure, boosted success and resource rollback', () => {
     assert.equal(attempt(false), null)
     assert.deepEqual(p, before)
     assert.equal(attempt(true).enhancement, roll < 0.3 ? 10 : 9)
-    assert.deepEqual(p.materials, { scroll: 1, charm: 2, stone: 2 })
+    assert.deepEqual(p.materials, { dust: 0, scroll: 1, charm: 2, stone: 2 })
     assert.equal(p.gold, 1000)
   }
   for (const key of ['stone', 'scroll', 'charm']) {
@@ -100,7 +105,12 @@ test('legacy starter granted once, stacks stay out of bag and cannot be farmed',
   let raw = JSON.stringify({ version: 7, player: p, time: 1 })
   globalThis.localStorage = { getItem: () => raw, setItem: (_, s) => (raw = s) }
   const restored = load(1).player
-  assert.deepEqual(restored.materials, { scroll: 2, charm: 3, stone: 6 })
+  assert.deepEqual(restored.materials, {
+    dust: 0,
+    scroll: 2,
+    charm: 3,
+    stone: 6,
+  })
   assert.equal(restored.bag.cells[0].enhancement, 7)
   restored.materials.scroll = 0
   save(restored, 1)
@@ -113,7 +123,7 @@ test('legacy starter granted once, stacks stay out of bag and cannot be farmed',
   assert.ok(awardChest(next))
   delete next.chest
   assert.equal(awardChest(next), false)
-  assert.deepEqual(next.materials, { scroll: 1, charm: 4, stone: 10 })
+  assert.deepEqual(next.materials, { dust: 0, scroll: 1, charm: 4, stone: 10 })
   assert.deepEqual(next.bag, p.bag)
 })
 test('every unprotected target has exact outcome counts and one paid attempt per offer', () => {
