@@ -13,24 +13,26 @@ export function redirectFarm(p) {
   }
 }
 const patterns = {
-  forest: { move: 'Shockwave', wind: 0.34, reach: 72, color: '#c0ed72' },
+  forest: { move: 'Ground smash', wind: 0.34, reach: 72, color: '#c0ed72' },
   castle: {
     combo: 2,
-    move: 'Twin slash',
+    move: 'Dark wave',
     wind: 0.26,
     reach: 150,
     color: '#c17aff',
   },
   ice: {
     smash: true,
-    move: 'Ice smash',
+    shot: 'ice',
+    move: 'Frost slam',
     wind: 0.48,
     reach: 98,
     color: '#82eeff',
     slow: 2,
   },
   fire: {
-    move: 'Burning slash',
+    shot: 'fire',
+    move: 'Eruption',
     wind: 0.33,
     reach: 110,
     color: '#ff783b',
@@ -38,7 +40,7 @@ const patterns = {
   },
   void: {
     combo: 3,
-    move: 'Void blast',
+    move: 'Void slash',
     wind: 0.42,
     reach: 125,
     color: '#c59bff',

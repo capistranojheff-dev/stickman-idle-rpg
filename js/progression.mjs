@@ -1,7 +1,7 @@
 import { starterMaterials } from './materials.mjs'
 import { starterBag, bonuses } from './equipment.mjs'
 import { campaignWallet, creditGold, spendGold } from './currency.mjs'
-import { lifetime, eligible, scaled } from './rebirth.mjs'
+import { difficulty, lifetime, eligible, scaled } from './rebirth.mjs'
 import { skillState } from './skills.mjs'
 import {
   chapterAt,
@@ -96,11 +96,19 @@ export function opponent(stage, count = '0') {
     name: elite ? chapterAt(stage).lord : type.name,
     boss: elite,
     defense: 0,
-    hp: scaled(Math.round((s.hp + s.hpStep * i) * type.hp), count, 6),
+    hp: scaled(
+      Math.round(
+        (s.hp + s.hpStep * i) *
+          type.hp *
+          (elite ? (chapterAt(stage).bossHealth ?? 1) : 1),
+      ),
+      count,
+      difficulty.hp,
+    ),
     attack: scaled(
       Math.round((s.attack + s.attackStep * i) * type.attack),
       count,
-      6,
+      difficulty.attack,
     ),
   }
 }
@@ -113,8 +121,17 @@ export function advance(p, won) {
   const first = boss && p.completed < p.stage / s.bossEvery
   const multiplier = boss ? 3 : 1
   const bonus = first ? p.stage * 4 : 0
-  const gold = (s.gold + Math.floor(p.stage / 3)) * multiplier + bonus
-  const exp = (s.exp + Math.floor(p.stage / 5)) * multiplier + bonus / 2
+  const count = p.lifetime.rebirths
+  const gold = scaled(
+    (s.gold + Math.floor(p.stage / 3)) * multiplier + bonus,
+    count,
+    difficulty.gold,
+  )
+  const exp = scaled(
+    (s.exp + Math.floor(p.stage / 5)) * multiplier + bonus / 2,
+    count,
+    difficulty.exp,
+  )
   creditGold(p, gold)
   p.exp += exp
   while (p.exp >= required(p)) {
@@ -129,6 +146,10 @@ export function advance(p, won) {
     if (boss) {
       p.completed = Math.max(p.completed, p.stage / s.bossEvery)
       p.result = { kind: 'clear', ...reward }
+      if (count !== '0' && bonus) {
+        p.result.bonus = scaled(bonus, count, difficulty.gold)
+        p.result.bonusExp = scaled(bonus / 2, count, difficulty.exp)
+      }
     } else p.stage = next
   }
   return reward

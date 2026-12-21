@@ -183,3 +183,27 @@ test('preparing a chapter reuses compressed data without starting playback', asy
   assert.equal(await audio.load('boss'), 'boss')
   assert.equal(fetched.length, 5)
 })
+
+test('an immediate return from background recovers a late suspend without duplicating playback', async (t) => {
+  const { audio } = mixer()
+  globalThis.document = { hidden: true }
+  t.after(() => delete globalThis.document)
+  let resumes = 0
+  audio.context.state = 'running'
+  audio.context.suspend = async () => {
+    await Promise.resolve()
+    audio.context.state = 'suspended'
+  }
+  audio.context.resume = async () => {
+    resumes++
+    audio.context.state = 'running'
+  }
+  audio.pause()
+  document.hidden = false
+  audio.unlock()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(resumes, 1)
+  assert.equal(audio.context.state, 'running')
+  audio.unlock()
+  assert.equal(resumes, 1)
+})

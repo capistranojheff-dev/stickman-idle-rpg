@@ -5,32 +5,34 @@ const takes = [
   ['spin', 0.0, 'Whirlwind Slash!'],
   ['dash', 0.967958, 'Shadow Dash!'],
   ['blade', 1.757792, 'Divine Blade!'],
-  ['victory', 3.751292, 'YEAHHH! We did it!'],
-  ['defeat', 5.34575, "I'll come back stronger!"],
-  ['rebirth', 6.514917, 'A new adventure begins!'],
-  ['reply', 7.774667, 'Bring it on!'],
-  ['spin2', 8.465208, 'Whirlwind Slash!'],
-  ['dash2', 9.577708, 'Shadow Dash!'],
-  ['blade2', 10.42125, 'Divine Blade!'],
-  ['hah', 12.402458, 'Hah!'],
-  ['yah', 12.824083, 'Yah!'],
-  ['hyah', 13.27125, 'Hyaaah!'],
-  ['ugh', 13.700125, 'Ugh!'],
-  ['argh', 14.12025, 'Argh!'],
-  ['aaagh', 14.585042, 'Aaagh!'],
+  ['victory', 4.250458, 'YEAHHH! We did it!'],
+  ['defeat', 5.844917, "I'll come back stronger!"],
+  ['rebirth', 7.156, 'A new adventure begins!'],
+  ['reply', 8.534708, 'Bring it on!'],
+  ['spin2', 9.325792, 'Whirlwind Slash!'],
+  ['dash2', 10.438292, 'Shadow Dash!'],
+  ['blade2', 11.281833, 'Divine Blade!'],
+  ['hah', 13.723208, 'Hah!'],
+  ['yah', 14.144833, 'Yah!'],
+  ['hyah', 14.592, 'Hyaaah!'],
+  ['ugh', 15.020875, 'Ugh!'],
+  ['argh', 15.441, 'Argh!'],
+  ['aaagh', 15.905792, 'Aaagh!'],
+  ['victory2', 16.579667, 'We won! Onward!'],
+  ['victory3', 17.54975, 'Yes! Another victory!'],
 ]
 export const heroLines = Object.fromEntries(
   takes.map(([id, offset, text], i) => [
     id,
-    { offset, text, duration: (takes[i + 1]?.[1] ?? 15.258917) - offset },
+    { offset, text, duration: (takes[i + 1]?.[1] ?? 18.713125) - offset },
   ]),
 )
 export const challenges = {
-  forest: ['You dare enter my kingdom, little warrior?', 3.5],
+  forest: ['You dare enter my kingdom, little warrior?', 3.95],
   castle: ['Your journey ends here!', 1.9],
-  ice: ['I shall freeze your very soul!', 2.65],
+  ice: ['I shall freeze your very soul!', 2.4],
   fire: ['Everything shall burn!', 1.7],
-  void: ['Even the gods fear my power. What hope do you have?', 4.25],
+  void: ['Even the gods fear my power. What hope do you have?', 3.85],
 }
 
 export class Dialogue {
@@ -40,6 +42,7 @@ export class Dialogue {
     this.caption = document.getElementById('speech')
     this.skip = document.getElementById('skipIntro')
     this.skip.addEventListener('click', () => this.finishIntro(), { signal })
+    this.wins = 0
     this.calls = []
     this.alternates = new Set()
     this.gruntWait = 0
@@ -80,7 +83,8 @@ export class Dialogue {
     )
   }
   prepare() {
-    if (!this.audible) return
+    const { settings, context } = this.sound
+    if (!context || settings.mute || !settings.voices || !settings.voice) return
     if (!this.heroRequest) {
       this.heroRequest = this.sound
         .load('voice/hero')
@@ -137,7 +141,12 @@ export class Dialogue {
     if (
       this.spoken ||
       !this.audible ||
-      this.age > (this.turn === 'boss' ? 1.5 : 0.25)
+      this.age >
+        (this.turn === 'boss'
+          ? 1.5
+          : this.isReaction
+            ? 0.25
+            : this.line.duration)
     )
       return
     const buffer = this.turn === 'boss' ? this.boss : this.hero
@@ -146,7 +155,7 @@ export class Dialogue {
     source.buffer = buffer
     source.connect(this.sound.voice)
     this.source = source
-    if (this.turn === 'boss') this.age = 0
+    this.age = 0
     this.spoken = true
     if (!this.isReaction) this.sound.duck(true)
     source.onended = () => {
@@ -173,6 +182,9 @@ export class Dialogue {
     this.lastReaction = kind
     this.say(variants[this.rotation[kind]++ % variants.length], true)
     this.reactionWait = 2.6
+  }
+  victory() {
+    this.say(['victory', 'victory2', 'victory3'][this.wins++ % 3])
   }
   skill(id) {
     if (this.turn || (!this.audible && !this.sound.settings.subtitles)) return

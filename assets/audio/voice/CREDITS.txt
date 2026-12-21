@@ -1,4 +1,4 @@
-Stickman Idle RPG 0.5.3.3 — English voice clips
+Stickman Idle RPG 0.5.4c.1 — English voice clips
 
 These original game lines were rendered offline with the Apache-2.0
 Kokoro-82M v1.0 neural speech model, using sherpa-onnx and the model's
@@ -19,6 +19,5 @@ Frost Giant: am_onyx
 Ash Tyrant: am_michael
 Void Emperor: bm_daniel
 
-Each boss has individual timing and EQ. Ash Tyrant also uses light tremolo.
-All clips are mono Ogg Vorbis at 24 kHz. The MP3 preview is assembled
-from the decoded game files and is never loaded during play.
+Each boss has individual timing and EQ.
+All clips are mono Ogg Vorbis at 24 kHz.

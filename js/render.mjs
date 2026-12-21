@@ -21,7 +21,7 @@ import {
   paintScene,
   opponentSprite,
 } from './cartoon.mjs'
-import { cinematic } from './cinematics.mjs'
+import { cinematic, bossMotion } from './cinematics.mjs'
 import { color, sword } from './art.mjs'
 import { equipped } from './equipment.mjs'
 import { definition } from './loot.mjs'
@@ -82,7 +82,11 @@ export class Renderer {
   install(battle, chapter, art) {
     const scale = Math.min(
       devicePixelRatio,
-      battle.player.reduced ? 1.15 : 1.75,
+      battle.player.reduced
+        ? 1
+        : battle.player.graphics === 'High'
+          ? 1.75
+          : 1.5,
     )
     const w = (this.canvas.width = Math.max(
       1,
@@ -130,7 +134,7 @@ export class Renderer {
     this.age = 0
     this.effects = []
   }
-  event(type, { i, damage, skill, critical, burn }) {
+  event(type, { i, damage, skill, critical, burn, special }) {
     if (type === 'round') return this.reset()
     if (type === 'death') {
       this.dead = i
@@ -146,9 +150,20 @@ export class Renderer {
       this.swing[0] = skill.duration
       return
     }
+    if (type === 'evade') {
+      // A miss still finishes the attack, without shaking or flinching.
+      this.specialImpact = special
+      this.swing[i] = recovery[i]
+      this.contacts |= 1 << i
+      return
+    }
     if (type !== 'strike') return
     if (skill?.id === 'blade') this.shake = 0.18
-    if (i && !burn) this.impact = 1
+    if (i && !burn) {
+      this.impact = 1
+      this.specialImpact = special
+      if (special) this.shake = 0.12
+    }
     if (!i && !skill) this.skill = null
     // Start recovery on the exact frame combat reports contact.
     if (!burn)
@@ -186,7 +201,12 @@ export class Renderer {
   draw(battle, time, dt) {
     const { units, intro, warning } = battle
     if (this.loading || (!battle.player.classic && !this.atlas)) return
-    this.shot = units[1].shot
+    this.enraged = battle.enraged && battle.active
+    this.shot =
+      units[1].shot ||
+      (units[1].boss &&
+        (this.swing[1] ? !this.specialImpact : battle.attacks % 3 !== 2) &&
+        battle.pattern.shot)
     this.opponent = units[1].name
     this.pattern = battle.pattern
     this.reduced = battle.player.reduced
@@ -220,7 +240,7 @@ export class Renderer {
     c.scale(this.canvas.width / 400, this.canvas.height / 440)
 
     this.shake = Math.max(0, this.shake - dt)
-    if (this.shake && !this.reduced)
+    if (this.shake && !this.reduced && battle.player.shake !== false)
       c.translate(
         18 * this.shake * Math.sin(time * 95),
         21 * this.shake * Math.cos(time * 77),
@@ -262,6 +282,8 @@ export class Renderer {
       this.distance[i] =
         lunge(this.phase[i]) * (reach + Math.max(0, 0.84 - aspect) * 95)
     }
+    if (this.boss && this.chapter.scene === 'void')
+      this.distance[1] *= ease((this.phase[1] - 0.22) / 0.06)
     if (this.shot) {
       this.distance[1] = 0
       this.distance[0] += lunge(this.phase[0]) * 23
@@ -323,14 +345,22 @@ export class Renderer {
   }
   missile(battle) {
     const c = this.c,
-      mage = this.shot === 'orb'
+      mage = this.shot !== 'bolt'
     const remaining = battle.units[1].cooldown
     if (!battle.projectile && !(mage && battle.units[1].chanting)) return
     const t = Math.max(0, 1 - remaining / flightTime)
     const x = 267 + (this.bars[0].x - 267) * t
     c.save()
     c.translate(x, 300 - 20 * Math.sin(t * Math.PI))
-    c.fillStyle = mage ? '#b868ff' : '#ff9c3a'
+    c.fillStyle = this.boss ? this.pattern.color : mage ? '#b868ff' : '#ff9c3a'
+    if (this.boss) {
+      c.beginPath()
+      c.moveTo(-16, 0)
+      c.lineTo(5, -9)
+      c.lineTo(42, 0)
+      c.lineTo(5, 9)
+      c.fill()
+    }
     if (mage) {
       const r = 5 + 7 * Math.min(1, (flightTime + 0.35 - remaining) / 0.35)
       c.beginPath()
@@ -454,7 +484,7 @@ export class Renderer {
       c.fillRect(282, 242, 14 * thrust, 110)
       c.globalAlpha = 1
     }
-    c.translate(x, 353)
+    c.translate(x, 353 + (boss ? bossMotion(this, x, phase, prep, time) : 0))
     const aspect = (this.canvas.height * 400) / (this.canvas.width * 440)
     c.scale((i ? -1 : 1) * aspect, 1)
     c.fillStyle = '#2a1735aa'
@@ -481,8 +511,7 @@ export class Renderer {
         this.pattern,
         this.intro,
         fall,
-        this.impact,
-        this.warning,
+        this.shot ? 0 : this.impact,
         this.reduced,
       )
       c.scale(1.22, 1.22)

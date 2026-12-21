@@ -1,19 +1,21 @@
-# Stickman Idle RPG v0.5.4c · Batch Selling, Dismantling and Crafting
+# Stickman Idle RPG v0.5.4c.1 · Combat, Audio and Rebirth
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is bundled locally. No installation, build step, account or external assets are required.
 
+[See the release checks and gameplay screenshots](docs/v054c1/README.md). Run `node tools/balance.mjs` for five deterministic campaigns.
+
 ## Audio
 
-Tap anywhere to enable Web Audio in Android Chrome. Open the gear beside the gold counter to adjust Music, Sound effects, Voice or Mute All. The sliders save immediately under `stickman-idle-rpg:audio`, independently of the version 9 character save. Hiding the page suspends playback. An already muted session stays silent.
+Sound starts automatically where permitted. Otherwise tap anywhere to enable it. Open the gear beside the gold counter to adjust Music, Sound effects, Voice or Mute All. The sliders save immediately under `stickman-idle-rpg:audio`, independently of the version 9 character save. Hiding the page suspends playback. An already muted session stays silent.
 
-The five chapter scores and the boss score are original eight-bar loops composed for this game. All instruments and sound effects were synthesized from scratch using oscillators, envelopes and filtered noise. No external samples are required. Files are mono Ogg Vorbis at 24 kHz. The game prioritizes compressed bytes for the current score and primes the enabled shared banks before the first tap. Playback and decoding use one Web Audio context created on a permitted gesture. Release-tagged URLs allow browser cache reuse across reloads. The victory fanfare uses the music slider and spans the sword lift and 1.5-second celebration.
+The five chapter scores and the boss score are original eight-bar loops composed for this game. All instruments and sound effects were synthesized from scratch using oscillators, envelopes and filtered noise. No external samples are required. Files are mono Ogg Vorbis at 24 kHz. The game prioritizes compressed bytes for the current score and primes the enabled shared banks before the first tap. Playback and decoding use one Web Audio context shared across reload recovery and gesture retries within a page. Release-tagged URLs allow browser cache reuse across reloads. The victory fanfare uses the music slider and spans the sword lift and 1.5-second celebration.
 
 The existing animation loop supplies movement and attack phases. Combat events supply skill casts, damage and level-ups. The chest sequence supplies ground contact, opening and rarity reveal. The mixer limits simultaneous cues to six, with one voice per cue and a single looping score. If the browser cannot decode a file, the game continues silently for that sound. Missed cues are never replayed late.
 
 ## Character dialogue
 
-Use **Voices** and **Subtitles** independently in Settings. Mute All leaves captions available. The game lowers the music while a line plays, then restores the selected level. The browser requires a tap before it can play speech.
+Use **Voices** and **Subtitles** independently in Settings. Mute All leaves captions available. The game lowers the music while a line plays, then restores the selected level.
 
 The hero alternates between two calls per skill and queues consecutive casts behind the active line. Defeat, confirmed Rebirth and the start of the victory pose have priority over skill calls. A single speaker plays at a time. During boss entrances the challenge and reply use the temporarily locked action row. **Skip Intro** jumps to **FIGHT**. Both paths keep attacks and damage disabled until that cue ends.
 
@@ -31,7 +33,7 @@ The current chapter uses shared WebP sheets and regular enemy sprites. Clearing 
 
 ## Release caching
 
-Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=054c) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
+Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=054c1) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
 
 ## Run
 
@@ -52,16 +54,16 @@ Each regular encounter starts with a 0.5 second guard and a 0.9 second approach 
 The swordsman fights automatically. Spend gold on Attack, Max HP and Defense.
 Each victory awards gold and EXP. Leveling improves all three stats.
 Each fight starts at full health. Every tenth stage ends a chapter. A boss
-warns you before every third hit. Spend gold during combat or after defeat.
+warns you before every third hit. At 30% HP, Enrage adds 15% attack speed and 12% post-defense damage once per fight. A direct boss hit is capped at 60% of Max HP. Spend gold during combat or after defeat.
 
-- **Chapter Cleared** shows the total rewards, including any first-clear bonus.
+- **Chapter Cleared** and **Defeated** show active battle time and actual damage dealt and taken, excluding overkill. Chapter Cleared shows the total rewards, including any first-clear bonus.
   Choose Next Chapter after claiming the chest, or Rebirth Now at the finale.
 - **Defeated** pauses play. Retry the same fight, upgrade while paused, or farm
   the closest earlier regular stage. Stage 1 has no earlier stage to farm.
 - **Farming** repeats one stage for gold and EXP until you tap Return to Adventure
   to resume at the highest unlocked stage. Boss stages are skipped.
 
-Boss entrances last 2.5 seconds. Wait for FIGHT to finish before attacking.
+Boss entrances take 2.5 seconds plus the challenge and reply. Wait for FIGHT to finish before attacking.
 The Frost Giant can slow basic attacks for two seconds and the Ash Tyrant
 can inflict two burn ticks. Select Low in Graphics to reduce effects.
 The setting persists across reloads and Rebirth.
@@ -95,7 +97,7 @@ original stats and rarity labels. Repeat kills earn no extra first-clear bonus.
 - Rings add critical chance. Critical damage starts at 150% and necklaces add
   percentage points. Basic attacks and skills each roll once per hit.
 
-Combat continues while you browse. A dot on Battle indicates a pending result.
+Hero and Bag pause combat and cooldowns. Sort equipment by rarity, slot, effective numeric bonus or upgrade level without changing its saved order. A dot on Battle indicates a pending result.
 Quest and Shop are placeholders.
 
 ## Batch actions and crafting
@@ -139,7 +141,7 @@ cast the strongest ready skill first. Basic attacks continue automatically.
 | Shadow Dash | 4 | 300% ATK | 8 seconds |
 | Divine Blade | 6 | 600% ATK | 20 seconds |
 
-Divine Blade charges for a downward hit at 1.8 seconds and finishes recovery at 2.5 seconds. Wraiths cast orbs and Sentinels fire bolts. Their projectiles travel for 0.42 seconds and expire if the shooter dies. Turn on **Vibration** in Settings for impact and rare loot feedback on supported devices.
+Divine Blade charges for a downward hit at 2.3 seconds and finishes recovery at 3 seconds. Wraiths cast orbs and Sentinels fire bolts. Their projectiles travel for 0.42 seconds and expire if the shooter dies. Turn on **Vibration** in Settings for impact and rare loot feedback on supported devices.
 
 Shadow Dash avoids incoming strikes for 0.36 seconds. Watch for the boss
 warning and time the dash near impact. One tap during a basic swing queues a
@@ -154,7 +156,7 @@ the run intact. Confirming starts at Stage 1, level 1, with campaign gold,
 EXP, upgrades, skills, cooldowns and chapter clears reset. Auto Skill preference,
 lifetime records, gear, inventory and permanent balances survive. Each Rebirth adds 10% of
 base ATK and Max HP, including level and upgrade contributions. Enemies gain
-6% of base ATK and HP. Combat stats round to whole numbers.
+15% of base ATK and 25% of base HP per cycle. Combat gold increases by 15% and EXP by 10% per cycle. Combat stats round to whole numbers.
 
 ## Saves
 
