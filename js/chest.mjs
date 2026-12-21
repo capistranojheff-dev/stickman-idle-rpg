@@ -1,3 +1,4 @@
+import { awardMaterials } from './materials.mjs'
 import { isBoss } from './bosses.mjs'
 import { stages } from './data.mjs'
 import { definition, roll } from './loot.mjs'
@@ -23,6 +24,7 @@ export function awardChest(p, random = Math.random) {
   const type = roll(p.stage, random)
   if (!validChest({ type, opened: false })) return false
   p.rewards.stages.push(p.stage)
+  awardMaterials(p)
   p.chest = { type, opened: false }
   return true
 }

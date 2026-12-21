@@ -64,6 +64,7 @@ test('real boss victories award one reset each and preserve permanent data', () 
       ...fresh(),
       bag,
       rewards: { cycle: String(n), stages: [] },
+      materials: { scroll: 2 + n, charm: 3 + n, stone: 6 + 4 * n },
       auto: true,
       lifetime: {
         rebirths: String(n),

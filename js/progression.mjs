@@ -1,3 +1,4 @@
+import { starterMaterials } from './materials.mjs'
 import { starterBag, bonuses } from './equipment.mjs'
 import { campaignWallet, creditGold, spendGold } from './currency.mjs'
 import { lifetime, eligible, scaled } from './rebirth.mjs'
@@ -27,6 +28,7 @@ export const fresh = () => ({
   ...campaign(),
   lifetime: lifetime(),
   bag: starterBag(),
+  materials: starterMaterials(),
   rewards: { cycle: '0', stages: [] },
   reduced: false,
 })

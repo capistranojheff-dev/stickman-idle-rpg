@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.4b — Enhancement Materials and Equipment Protection
+
+- Add stackable materials to Bag, a one-time starter package and guaranteed materials alongside eligible boss chests. Save version 8 keeps equipment, enhancements and progress intact.
+- Require 1–4 stones for +7 through +10. Confirm permanent destruction risk, protect equipment with a scroll or increase success with a charm. Save all costs and results in one write.
+- Compare enhanced stats side by side and preview effective odds in wider, scrollable portrait dialogs.
+
 ## 0.5.4a — Blacksmith and Equipment Enhancement Foundation
 
 - Open the Blacksmith from Bag or Hero inspection for any equipment slot. Preview the next stat, price and effective odds through +10.
