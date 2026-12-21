@@ -40,10 +40,14 @@ function persist() {
 }
 const battle = new Battle(state.player, (type, data) => {
   sound.event(type, data)
-  if (type === 'round')
+  if (type === 'round') {
+    if (!sound.context) sound.prime(battle)
     dialogue.reset(
       Boolean(data.reward || battle.player.result?.kind === 'defeat'),
     )
+  }
+  if (type === 'strike' && data.i === 1 && !data.burn && battle.units[0].life)
+    dialogue.react('hurt')
   if (type === 'cast') dialogue.skill(data.skill.id)
   if (type === 'death' && data.i === 0) dialogue.say('defeat')
   if (type === 'strike' && battle.player.level > lastLevel) sound.play('level')
@@ -70,6 +74,7 @@ const battle = new Battle(state.player, (type, data) => {
   if (type !== 'death') update()
 })
 const dialogue = new Dialogue(sound, battle, signal)
+sound.onSwing = () => dialogue.react('attack')
 sound.onVictory = () => dialogue.say('victory')
 const effects = document.getElementById('effects')
 const graphics = document.getElementById('graphics')
@@ -182,6 +187,7 @@ function pause() {
 function resume() {
   if (active || document.hidden) return
   active = true
+  if (!sound.context) sound.prime(battle)
   sound.resume()
   let gold = state.gold
   if (pausedAt !== null) {
