@@ -1,12 +1,13 @@
 import { tiers } from './loot.mjs'
 import { victoryEnd } from './motion.mjs'
 export const dropStart = victoryEnd
+export const ground = dropStart + 0.52
 export const landing = dropStart + 0.93
 export const reveal = 1.18
 export function drawChest(c, x, age, opening, rank, reduced = false) {
   if (age < dropStart) return
-  const fall = Math.min(1, (age - dropStart) / 0.52)
-  const bounce = age - dropStart - 0.52
+  const fall = Math.min(1, (age - dropStart) / (ground - dropStart))
+  const bounce = age - ground
   const y =
     353 -
     157 * (1 - fall * fall) -

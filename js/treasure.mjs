@@ -2,9 +2,15 @@ import { openChest } from './chest.mjs'
 import { definition, rates } from './loot.mjs'
 import { icon, color, rankOf } from './art.mjs'
 import { slots } from './items.mjs'
-import { drawChest, dropStart, landing, reveal } from './treasure-art.mjs'
+import {
+  drawChest,
+  dropStart,
+  ground,
+  landing,
+  reveal,
+} from './treasure-art.mjs'
 
-export function treasure(battle, view, persist, screens, signal) {
+export function treasure(battle, view, persist, screens, signal, sound) {
   const p = battle.player
   const hit = document.getElementById('chestTarget'),
     odds = document.getElementById('odds')
@@ -50,6 +56,7 @@ export function treasure(battle, view, persist, screens, signal) {
       }
       hit.hidden = true
       error.textContent = ''
+      sound.play('open')
       opening = 0.001
     },
     { signal },
@@ -73,10 +80,15 @@ export function treasure(battle, view, persist, screens, signal) {
     },
     draw(dt) {
       if (!current) return
+      if (age < ground && age + dt >= ground) sound.play('land')
       age += dt
       if (x === null && age >= dropStart)
         x = Math.max(70, Math.min(330, view.bars[1].x))
-      if (opening) opening = Math.min(reveal, opening + dt)
+      if (opening && opening < reveal) {
+        opening = Math.min(reveal, opening + dt)
+        if (opening === reveal)
+          sound.play(['loot', 'epic', 'legendary', 'mythic'][rankOf(item)])
+      }
       if (age >= dropStart && odds.hidden) odds.hidden = false
       if (age >= landing && !opening && hit.hidden) {
         hit.style.left = x / 4 + '%'

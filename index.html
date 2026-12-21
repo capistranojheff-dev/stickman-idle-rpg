@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en">
   <meta charset="utf-8" />
-  <meta name="version" content="0.5.2.1" />
+  <meta name="version" content="0.5.3" />
   <meta
     name="viewport"
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   />
   <meta name="theme-color" content="#111529" />
-  <title>Stickman Idle RPG v0.5.2.1 · Critical Animation and Mobile UI Fix</title>
-  <link rel="stylesheet" href="style.css?v=0521" />
+  <title>Stickman Idle RPG v0.5.3 · Sound Effects and Background Music</title>
+  <link rel="stylesheet" href="style.css?v=053" />
   <link rel="icon" href="data:," />
   <main>
     <header>
@@ -35,7 +35,7 @@
         <div class="track"><div id="xp"></div></div>
       </div>
       <div class="wallet"><i></i><b id="gold"></b></div>
-      <button id="effects" aria-label="Graphics settings">⚙</button>
+      <button id="effects" aria-label="Graphics and audio settings">⚙</button>
     </header>
     <section>
       <canvas aria-label="Automatic sword battle"></canvas>
@@ -86,7 +86,7 @@
       <h2>Hero Upgrades <button id="rebirthMenu" hidden>Rebirth</button></h2>
       <div id="rows"></div>
       <div id="release">
-        <span id="cycles"></span><span>Version 0.5.2.1</span>
+        <span id="cycles"></span><span>Version 0.5.3</span>
       </div>
     </footer>
     <div id="panel" hidden></div>
@@ -96,8 +96,8 @@
   <aside>Rotate your device to portrait to play.</aside>
   <dialog id="graphics">
     <form method="dialog">
-      <h2>Graphics</h2>
-      <p>Battlefield artwork and effects</p>
+      <h2>Settings</h2>
+
       <label
         >Quality
         <select id="quality">
@@ -107,6 +107,18 @@
         </select></label
       >
       <label><input id="classic" type="checkbox" /> Use classic artwork</label>
+      <label
+        >Music <input id="sound-music" type="range" min="0" max="100" /><output
+          id="music-value"
+        ></output
+      ></label>
+      <label
+        >Sound effects
+        <input id="sound-effects" type="range" min="0" max="100" /><output
+          id="effects-value"
+        ></output
+      ></label>
+      <label><input id="sound-mute" type="checkbox" /> Mute All</label>
       <button>Done</button>
     </form>
   </dialog>
@@ -131,32 +143,33 @@
   <script type="importmap">
     {
       "imports": {
-        "./js/motion.mjs": "./js/motion.mjs?v=0521",
-        "./js/cartoon.mjs": "./js/cartoon.mjs?v=0521",
-        "./js/cinematics.mjs": "./js/cinematics.mjs?v=0521",
-        "./js/bosses.mjs": "./js/bosses.mjs?v=0521",
-        "./js/loot.mjs": "./js/loot.mjs?v=0521",
-        "./js/art.mjs": "./js/art.mjs?v=0521",
-        "./js/chest.mjs": "./js/chest.mjs?v=0521",
-        "./js/treasure.mjs": "./js/treasure.mjs?v=0521",
-        "./js/treasure-art.mjs": "./js/treasure-art.mjs?v=0521",
-        "./js/items.mjs": "./js/items.mjs?v=0521",
-        "./js/equipment.mjs": "./js/equipment.mjs?v=0521",
-        "./js/screens.mjs": "./js/screens.mjs?v=0521",
-        "./js/combat.mjs": "./js/combat.mjs?v=0521",
-        "./js/currency.mjs": "./js/currency.mjs?v=0521",
-        "./js/data.mjs": "./js/data.mjs?v=0521",
-        "./js/health.mjs": "./js/health.mjs?v=0521",
-        "./js/landscape.mjs": "./js/landscape.mjs?v=0521",
-        "./js/progression.mjs": "./js/progression.mjs?v=0521",
-        "./js/rebirth.mjs": "./js/rebirth.mjs?v=0521",
-        "./js/render.mjs": "./js/render.mjs?v=0521",
-        "./js/save.mjs": "./js/save.mjs?v=0521",
-        "./js/skillbar.mjs": "./js/skillbar.mjs?v=0521",
-        "./js/skills.mjs": "./js/skills.mjs?v=0521",
-        "./js/ui.mjs": "./js/ui.mjs?v=0521"
+        "./js/audio.mjs": "./js/audio.mjs?v=053",
+        "./js/motion.mjs": "./js/motion.mjs?v=053",
+        "./js/cartoon.mjs": "./js/cartoon.mjs?v=053",
+        "./js/cinematics.mjs": "./js/cinematics.mjs?v=053",
+        "./js/bosses.mjs": "./js/bosses.mjs?v=053",
+        "./js/loot.mjs": "./js/loot.mjs?v=053",
+        "./js/art.mjs": "./js/art.mjs?v=053",
+        "./js/chest.mjs": "./js/chest.mjs?v=053",
+        "./js/treasure.mjs": "./js/treasure.mjs?v=053",
+        "./js/treasure-art.mjs": "./js/treasure-art.mjs?v=053",
+        "./js/items.mjs": "./js/items.mjs?v=053",
+        "./js/equipment.mjs": "./js/equipment.mjs?v=053",
+        "./js/screens.mjs": "./js/screens.mjs?v=053",
+        "./js/combat.mjs": "./js/combat.mjs?v=053",
+        "./js/currency.mjs": "./js/currency.mjs?v=053",
+        "./js/data.mjs": "./js/data.mjs?v=053",
+        "./js/health.mjs": "./js/health.mjs?v=053",
+        "./js/landscape.mjs": "./js/landscape.mjs?v=053",
+        "./js/progression.mjs": "./js/progression.mjs?v=053",
+        "./js/rebirth.mjs": "./js/rebirth.mjs?v=053",
+        "./js/render.mjs": "./js/render.mjs?v=053",
+        "./js/save.mjs": "./js/save.mjs?v=053",
+        "./js/skillbar.mjs": "./js/skillbar.mjs?v=053",
+        "./js/skills.mjs": "./js/skills.mjs?v=053",
+        "./js/ui.mjs": "./js/ui.mjs?v=053"
       }
     }
   </script>
-  <script type="module" src="js/main.mjs?v=0521"></script>
+  <script type="module" src="js/main.mjs?v=053"></script>
 </html>

@@ -1,7 +1,15 @@
-# Stickman Idle RPG v0.5.2.1 · Critical Animation and Mobile UI Fix
+# Stickman Idle RPG v0.5.3 · Sound Effects and Background Music
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is bundled locally. No installation, build step, account or external assets are required.
+
+## Audio
+
+Tap anywhere to enable Web Audio in Android Chrome. Open the gear beside the gold counter to adjust Music, Sound effects or Mute All. The sliders save immediately under `stickman-idle-rpg:audio`, independently of the version 7 character save. Hiding the page suspends playback. An already muted session stays silent.
+
+The five chapter scores and the boss score are original eight-bar loops composed for this game. All instruments and sound effects were synthesized from scratch using oscillators, envelopes and filtered noise. No external samples are required. Files are mono Ogg Vorbis at 24 kHz. The game fetches one score and one shared effects bank after interaction. The victory fanfare uses the music slider and spans the sword lift and 1.5-second celebration.
+
+The existing animation loop supplies movement and attack phases. Combat events supply skill casts, damage and level-ups. The chest sequence supplies ground contact, opening and rarity reveal. The mixer limits simultaneous cues to six, with one voice per cue and a single looping score. If the browser cannot decode a file, the game continues silently for that sound. Missed cues are never replayed late.
 
 ## Cartoon artwork
 
@@ -13,7 +21,7 @@ The current chapter uses shared WebP sheets and regular enemy sprites. Clearing 
 
 ## Release caching
 
-Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=0521) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet and WebP URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
+Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=053) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
 
 ## Run
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3 — Sound Effects and Background Music
+
+- Add five original chapter themes, a boss battle loop and a victory fanfare timed to the approved celebration.
+- Add footsteps, sword swings, impacts, critical strikes, three skill sounds, boss roars, level-ups, chest landing and opening, and four loot reveal sounds.
+- Enable sound after interaction, suspend it when hidden and save independent music, effects and mute preferences in Settings.
+- Keep the existing combat loop, art, campaign, Pages path and save format.
+
 ## 0.5.2.1 — Critical Animation and Mobile UI Fix
 
 - Start regular encounters and retries with a 0.5 second ready stance and 0.9 second approach. Freeze attacks, damage and skill casting until entry ends.
