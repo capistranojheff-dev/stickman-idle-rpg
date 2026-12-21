@@ -102,9 +102,13 @@ export class Battle {
     unit.cooldown *= next.interval / unit.interval
     if (unit.hp !== next.hp) {
       unit.healthFraction ??= unit.life / unit.hp
-      unit.life = unit.life
-        ? Math.max(1, Math.round(unit.healthFraction * next.hp))
-        : 0
+      const precision =
+        Number.isInteger(next.hp) && Number.isInteger(unit.life) ? 1 : 10
+      if (unit.life)
+        unit.life = Math.max(
+          1 / precision,
+          Math.round(unit.healthFraction * next.hp * precision) / precision,
+        )
     }
     Object.assign(unit, next)
   }
@@ -113,7 +117,8 @@ export class Battle {
     const unit = this.units[0],
       next = stats(this.player)
     if (unit.hp !== next.hp) unit.healthFraction = null
-    if (unit.life) unit.life += next.hp - unit.hp
+    if (unit.life)
+      unit.life = Math.round((unit.life + next.hp - unit.hp) * 10) / 10
     Object.assign(unit, next)
     return true
   }
@@ -173,7 +178,8 @@ export class Battle {
     const critical = i === 0 && hero.crit > 0 && this.random() * 100 < hero.crit
     if (critical) damage = Math.round((damage * hero.mult) / 100)
     target.healthFraction = null
-    target.life = Math.max(0, target.life - damage)
+    damage = Math.round(damage * 10) / 10
+    target.life = Math.max(0, Math.round((target.life - damage) * 10) / 10)
     if (!target.life) {
       this.projectile = null
       this.warning = false

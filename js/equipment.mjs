@@ -1,3 +1,4 @@
+import { gearStats, maxLevel } from './blacksmith.mjs'
 import { definition } from './loot.mjs'
 import { slots, starters, capacity } from './items.mjs'
 import { creditGold } from './currency.mjs'
@@ -34,6 +35,10 @@ export function validBag(bag) {
       item.id >= bag.next ||
       ids.has(item.id) ||
       !definition(item.type) ||
+      (item.enhancement !== undefined &&
+        (!Number.isInteger(item.enhancement) ||
+          item.enhancement < 0 ||
+          item.enhancement > maxLevel)) ||
       (item.locked !== undefined && typeof item.locked !== 'boolean') ||
       typeof item.worn !== 'boolean'
     )
@@ -53,7 +58,7 @@ export function bonuses(bag) {
   const result = {}
   for (const item of bag.cells) {
     if (!item?.worn) continue
-    const def = definition(item.type)
+    const def = gearStats(item)
     result[slots[def.slot].key] = def.value
   }
   return result

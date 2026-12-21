@@ -1218,7 +1218,7 @@ header {
   width: min(14cqw, 7.6cqh);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #502644 url('assets/actors.webp?v=0533') 0 0/300% 300%;
+  background: #502644 url('assets/actors.webp?v=054a') 0 0/300% 300%;
   box-shadow:
     0 0 0 2px #ffda75,
     0 2px 5px black;
@@ -1407,14 +1407,14 @@ nav svg {
   display: none;
 }
 .cartoon svg[data-slot] {
-  background: url(assets/gear.webp?v=0533) var(--pos) / 300% 300% no-repeat;
+  background: url(assets/gear.webp?v=054a) var(--pos) / 300% 300% no-repeat;
   filter: var(--finish) !important;
 }
 .cartoon nav button:nth-child(-n + 3):before {
   content: '';
   width: 62%;
   aspect-ratio: 1;
-  background: url(assets/gear.webp?v=0533) var(--pos) / 300% 300% no-repeat;
+  background: url(assets/gear.webp?v=054a) var(--pos) / 300% 300% no-repeat;
 }
 .cartoon nav button:nth-child(-n + 3):before {
   width: clamp(22px, 3.5dvh, 29px);
@@ -1631,4 +1631,49 @@ main:has(#skipIntro:not([hidden]) + #speech:not([hidden])) #alert {
     bottom: auto;
     top: 1%;
   }
+}
+
+.smith-links {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#itemDialog .smith-links button {
+  flex: 1;
+  margin: 0;
+  padding: 0 4px;
+  height: 46px;
+  font-size: 14px;
+}
+.forge {
+  display: grid;
+  gap: 12px;
+}
+.forge .tier {
+  letter-spacing: 2px;
+  font-weight: 900;
+  color: #ffdc86;
+}
+.forge .emblem, .forge p { margin: 0 auto }
+.forge-stat, .forge p { font-size: 15px }
+.forge-stat b, .forge .odds span:first-child b { color: #82f0c4 }
+.forge [role='status']:empty { display:none }
+.forge [role='status'], .forge strong { color: #ffda85 }
+.forge .odds {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  background: #10152e;
+  border: 1px solid #465073;
+  border-radius: 12px;
+  padding: 10px 0;
+}
+.forge .odds span, .forge small { color: #ccd5ef; font-size: 13px }
+.forge .odds b { display:block; font-size: 20px; color:#ffda85 }
+.forge .choices button { padding: 0 4px }
+.forge button:disabled { opacity: .65 }
+@media (max-height: 590px) {
+  #itemDialog { padding: 12px }
+  #itemDialog .emblem { width: 50px; padding: 5px }
+  #itemDialog h1 { font-size: 20px }
+  .forge { gap: 7px }
 }
