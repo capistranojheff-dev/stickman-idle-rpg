@@ -9,6 +9,7 @@ export function preferences(value) {
   return {
     music: volume(value?.music, 45),
     effects: volume(value?.effects, 70),
+    vibration: value?.vibration === true,
     mute: value?.mute === true,
     voice: volume(value?.voice, 85),
     voices: value?.voices !== false,
@@ -36,6 +37,10 @@ for (const [name, length] of Object.entries({
   epic: 0.85,
   legendary: 1,
   mythic: 0.9,
+  chant: 0.35,
+  orb: 0.42,
+  bolt: 0.3,
+  slam: 0.7,
 })) {
   cues[name] = { offset, length }
   offset += length
@@ -54,6 +59,10 @@ export class GameAudio {
     this.round()
     for (const name of Object.keys(this.settings)) {
       const input = document.getElementById('sound-' + name)
+      if (name === 'vibration' && typeof navigator.vibrate !== 'function') {
+        input.disabled = true
+        continue
+      }
       const property =
         typeof this.settings[name] === 'boolean' ? 'checked' : 'valueAsNumber'
       input[property] = this.settings[name]
@@ -264,13 +273,22 @@ export class GameAudio {
     this.age = 0
     this.foot = null
   }
+  pulse(ms) {
+    if (this.settings?.vibration && !document.hidden) navigator.vibrate?.(ms)
+  }
   event(type, data) {
     if (type === 'round') {
       this.round()
       if (data.levelUp) this.play('level')
     } else if (type === 'cast') this.play(data.skill.id)
-    else if (type === 'strike' && !data.burn)
+    else if (type === 'projectile') this.play(data.kind)
+    else if (type === 'strike' && !data.burn) {
+      const blade = data.skill?.id === 'blade'
+      if (blade) this.play('slam')
+      if (blade || data.special || data.critical)
+        this.pulse(blade ? 75 : data.special ? 48 : 28)
       this.play(data.critical ? 'critical' : 'impact')
+    }
   }
   currentTrack(battle) {
     const p = battle.player
@@ -308,7 +326,7 @@ export class GameAudio {
       const phase = view.phase[i]
       if (
         view.dead < 0 &&
-        (i || !battle.casting) &&
+        (i ? !battle.units?.[1]?.shot : !battle.casting) &&
         this.phase[i] < contact * 0.34 &&
         phase >= contact * 0.34 &&
         phase <= contact

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3.3 — Enhanced Combat Experience
+
+- Queue skill calls, rotate three attack and three pain reactions, and announce each skill on the battlefield.
+- Charge Divine Blade with two extended voice takes. Land one downward hit at 1.8 seconds, followed by a golden shockwave and recovery through 2.5 seconds.
+- Give Wraiths magical orbs and Sentinels ranged bolts while keeping melee and boss timings. Dissolve Wraiths and collapse defeated bosses and heroes.
+- Emphasize critical hits and add optional vibration for critical hits, ultimate impacts, boss specials and rare loot. Low graphics omits shake and reduces particles.
+
 ## 0.5.3.2 — Voice Quality and Audio Improvements
 
 - Replace the previous voice bank with a male hero and five distinct English boss voices. Preserve the boss scripts, captions and Skip Intro.

@@ -1,4 +1,6 @@
 import {
+  chargeArm,
+  flightTime,
   ease,
   limitReach,
   contact,
@@ -108,6 +110,8 @@ export class Renderer {
     this.draw(battle, 0, 0)
   }
   reset() {
+    this.heavyHit = false
+    this.shake = 0
     this.contacts = 0
     this.pan = 0
     this.guard = 0
@@ -130,6 +134,10 @@ export class Renderer {
     if (type === 'round') return this.reset()
     if (type === 'death') {
       this.dead = i
+      if (!i) {
+        this.skill = null
+        this.swing[0] = 0
+      }
       this.age = 0
       return
     }
@@ -138,14 +146,20 @@ export class Renderer {
       this.swing[0] = skill.duration
       return
     }
+    if (type !== 'strike') return
+    if (skill?.id === 'blade') this.shake = 0.18
     if (i && !burn) this.impact = 1
     if (!i && !skill) this.skill = null
     // Start recovery on the exact frame combat reports contact.
     if (!burn)
-      this.swing[i] = skill ? skill.duration * (1 - contact) : recovery[i]
+      this.swing[i] = skill
+        ? skill.duration - (skill.impact ?? skill.duration * contact)
+        : recovery[i]
     if (!burn) this.contacts |= 1 << i
+    if (!i) this.heavyHit = critical
     this.hit[1 - i] = 0.28
-    const x = this.bars[1 - i].x || (i ? 115 : 285)
+    const targetX = this.bars[1 - i].x || (i ? 115 : 285)
+    const x = Math.max(45, Math.min(355, targetX + (i ? 42 : -36)))
     this.effects.push({
       x,
       y: 266,
@@ -158,9 +172,9 @@ export class Renderer {
       if (this.effects.length > 28) this.effects.shift()
       return
     }
-    for (let j = 0; j < 6; j++)
+    for (let j = 0; j < (critical ? 9 : 6); j++)
       this.effects.push({
-        x,
+        x: targetX,
         y: 299,
         t: 0,
         dx: Math.random() * 190 - 95,
@@ -172,6 +186,7 @@ export class Renderer {
   draw(battle, time, dt) {
     const { units, intro, warning } = battle
     if (this.loading || (!battle.player.classic && !this.atlas)) return
+    this.shot = units[1].shot
     this.opponent = units[1].name
     this.pattern = battle.pattern
     this.reduced = battle.player.reduced
@@ -204,6 +219,12 @@ export class Renderer {
     } else c.drawImage(this.bg, 0, 0)
     c.scale(this.canvas.width / 400, this.canvas.height / 440)
 
+    this.shake = Math.max(0, this.shake - dt)
+    if (this.shake && !this.reduced)
+      c.translate(
+        18 * this.shake * Math.sin(time * 95),
+        21 * this.shake * Math.cos(time * 77),
+      )
     const aspect = (this.canvas.height * 400) / (this.canvas.width * 440)
     for (let i = 0; i < 2; i++) {
       if (!(this.contacts & (1 << i))) {
@@ -218,10 +239,14 @@ export class Renderer {
       this.phase[i] = attackPhase(
         skill,
         this.swing[i],
-        this.dead >= 0 ? Infinity : units[i].cooldown,
+        this.dead >= 0
+          ? Infinity
+          : units[i].cooldown - (i && this.shot ? flightTime : 0),
         wind,
         i,
       )
+      if (i && battle.projectile)
+        this.phase[i] = 1 - ((1 - contact) * units[i].cooldown) / flightTime
       const reach =
         skill?.id === 'dash'
           ? 165
@@ -237,6 +262,10 @@ export class Renderer {
       this.distance[i] =
         lunge(this.phase[i]) * (reach + Math.max(0, 0.84 - aspect) * 95)
     }
+    if (this.shot) {
+      this.distance[1] = 0
+      this.distance[0] += lunge(this.phase[0]) * 23
+    }
     limitReach(this.distance, aspect, this.boss)
     for (let i = 0; i < 2; i++) {
       if (
@@ -246,6 +275,20 @@ export class Renderer {
       )
         continue
       this.fighter(i, time, units[i].boss)
+    }
+    if (this.shot && battle.active) this.missile(battle)
+    const call = this.skill
+    if (call && this.swing[0] > 0 && this.dead < 0) {
+      c.save()
+      c.textAlign = 'center'
+      c.font = call.impact ? '1000 25px system-ui' : '900 21px system-ui'
+      c.strokeStyle = '#120f29'
+      c.lineWidth = 6
+      c.fillStyle = call.color
+      const title = call.name.toUpperCase()
+      c.strokeText(title, 200, 409)
+      c.fillText(title, 200, 409)
+      c.restore()
     }
     this.contacts = 0
     for (let j = this.effects.length - 1; j >= 0; j--) {
@@ -257,7 +300,7 @@ export class Renderer {
       }
       if (e.damage) {
         c.globalAlpha = Math.min(1, (0.76 - e.t) * 5)
-        c.font = e.critical ? '1000 26px system-ui' : '900 21px system-ui'
+        c.font = e.critical ? '1000 34px system-ui' : '900 21px system-ui'
         c.textAlign = 'center'
         c.strokeStyle = e.critical ? '#703007' : '#341931'
         c.lineWidth = 4
@@ -278,6 +321,37 @@ export class Renderer {
     this.bars[1].fallen = this.dead === 1 && this.age > 0.48
     if (!battle.player.chest) drawHealth(c, this.bars, units, dt)
   }
+  missile(battle) {
+    const c = this.c,
+      mage = this.shot === 'orb'
+    const remaining = battle.units[1].cooldown
+    if (!battle.projectile && !(mage && battle.units[1].chanting)) return
+    const t = Math.max(0, 1 - remaining / flightTime)
+    const x = 267 + (this.bars[0].x - 267) * t
+    c.save()
+    c.translate(x, 300 - 20 * Math.sin(t * Math.PI))
+    c.fillStyle = mage ? '#b868ff' : '#ff9c3a'
+    if (mage) {
+      const r = 5 + 7 * Math.min(1, (flightTime + 0.35 - remaining) / 0.35)
+      c.beginPath()
+      c.arc(0, 0, r, 0, 7)
+      c.fill()
+      c.fillStyle = '#fff2ff'
+      c.beginPath()
+      c.arc(0, 0, r * 0.55, 0, 7)
+      c.fill()
+    } else {
+      c.fillRect(0, -3, 30, 6)
+      c.fillStyle = '#fff2c1'
+      c.beginPath()
+      c.moveTo(-9, 0)
+      c.lineTo(7, -7)
+      c.lineTo(7, 7)
+      c.fill()
+    }
+    if (!this.reduced && t) c.fillRect(8, -1, 36, 2)
+    c.restore()
+  }
   fighter(i, time, boss) {
     const c = this.c,
       ink = i ? '#22142e' : '#0a0a15',
@@ -293,23 +367,39 @@ export class Renderer {
     const bob = Math.sin(time * 4 + i * 2) * 2
     const remaining = this.boss ? Math.max(0, this.intro - 0.55) : this.approach
     const approach = ease(remaining / (this.boss ? 1.25 : approachTime))
-    const distance = i ? (this.boss ? 0 : 42) : 38
+    const distance = i ? (this.boss || this.shot ? 0 : 42) : this.shot ? 51 : 38
     const walking = !i && this.travel ? Math.sin(Math.PI * this.travel) : 0
     const advance = !i ? this.travel * 17 : 0
     this.stride = Math.max(
       walking,
       distance ? 4 * approach * (1 - approach) : 0,
     )
-    const recoil = Math.sin(Math.PI * ease(this.hit[i] / 0.28))
+    const recoil =
+      (blade ? 0.35 : 1) * Math.sin(Math.PI * ease(this.hit[i] / 0.28))
     const x =
       (i ? 296 : 104) +
       (i ? -1 : 1) *
         (this.distance[i] -
-          prep * 8 -
-          recoil * 15 -
+          prep * (blade ? -16 : 8) -
+          recoil * (i && this.heavyHit && !this.reduced ? 21 : 15) -
           approach * distance +
           advance)
     c.save()
+    if (blade) {
+      this.lift = ease(phase / 0.13) * (1 - ease((phase - 0.13) / 0.27))
+      if (!this.reduced && this.lift) {
+        c.fillStyle = '#ffdf67'
+        for (let j = 0; j < 9; j++) {
+          const u = (time * 1.3 + j / 9) % 1
+          c.fillRect(
+            x + Math.cos(j * 4.2) * 52 * (1 - u) - 32 * u,
+            341 - 145 * u,
+            4,
+            5,
+          )
+        }
+      }
+    }
     if (this.atlas && !this.reduced && skill) {
       c.save()
       c.globalAlpha = thrust
@@ -330,7 +420,7 @@ export class Renderer {
     }
     if (dash) {
       for (let n = 0; n < 5; n++) {
-        c.fillStyle = n % 2 ? '#9b5cff99' : '#eed6ffcc'
+        c.fillStyle = n % 2 ? '#219bffbb' : '#aff5ffcc'
         c.fillRect(84 + n * 8, 286 + n * 12, Math.max(0, x - 84 - n * 8), 3)
       }
     }
@@ -345,12 +435,20 @@ export class Renderer {
       }
       c.restore()
     }
-    if (blade) {
+    if (blade && phase >= contact) {
       c.strokeStyle = '#ffed94'
-      c.globalAlpha = 1 - phase
+      c.globalAlpha = thrust
       c.lineWidth = 5
       c.beginPath()
-      c.arc(289, 303, phase * 95, 0, Math.PI * 2)
+      c.ellipse(
+        289,
+        341,
+        (phase - contact) * 218,
+        (phase - contact) * 62,
+        0,
+        0,
+        7,
+      )
       c.stroke()
       c.fillStyle = '#ffecaa'
       c.fillRect(282, 242, 14 * thrust, 110)
@@ -363,8 +461,19 @@ export class Renderer {
     c.beginPath()
     c.ellipse(0, 1, 34, 5, 0, 0, 7)
     c.fill()
+    const dissolve = i && this.shot === 'orb'
+    if (fall && dissolve) {
+      c.save()
+      c.globalAlpha = 1 - fall
+      for (let n = 0; n < (this.reduced ? 4 : 14); n++) {
+        c.fillStyle = n % 2 ? '#b686ff' : '#fff5ff'
+        c.fillRect(Math.sin(n * 8) * (20 + fall * 43), -n * 6 - fall * 65, 5, 5)
+      }
+      c.restore()
+    }
     c.globalAlpha = 1 - fall * (boss ? 0.87 : 1)
-    c.rotate(-fall * 1.48 - recoil * 0.23)
+    if (fall && (!i || boss)) c.scale(1, 1 - fall * 0.43)
+    c.rotate(-fall * (dissolve ? 0 : boss || !i ? 0.62 : 1.48) - recoil * 0.23)
     if (boss) {
       cinematic(
         c,
@@ -568,8 +677,8 @@ export class Renderer {
     path(i ? accent : '#fffde5', 0, 22, -78, 17, -74, 20, -71)
     path(accent, 6, -6, -60, 12, -57)
     const win = i ? 0 : this.victory
-    if (win) {
-      const arm = victoryArm(win, true)
+    if (win || blade) {
+      const arm = blade ? chargeArm(this.lift, true) : victoryArm(win, true)
       path(body, 8, ...arm)
       c.translate(arm[4], arm[5])
       c.rotate(-win * 0.57)
@@ -609,7 +718,11 @@ export class Renderer {
       )
     }
     if (boss && this.pattern.smash) c.rotate(-prep * 0.8 + thrust * 0.6)
-    c.rotate(0.57 - prep * 0.55 + thrust * 1.55 - Math.sin(phase * 6.28) * 0.56)
+    c.rotate(
+      blade
+        ? 0.57 - this.lift * 0.75 + thrust * 1.4
+        : 0.57 - prep * 0.55 + thrust * 1.55 - Math.sin(phase * 6.28) * 0.56,
+    )
     if (!i && this.weapon) {
       sword(path, this.weapon)
       c.restore()

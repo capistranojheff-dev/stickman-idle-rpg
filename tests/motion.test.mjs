@@ -18,7 +18,7 @@ test('ready and approach block manual and auto attacks on spawn and on subsequen
   const p = { ...fresh(), auto: true, level: 6 }
   const hits = []
   const b = new Battle(p, (kind, data) => {
-    if (kind === 'strike') hits.push(data)
+    if (kind === 'strike' && data.i === 0) hits.push(data)
   })
   assert.equal(b.arrival, readyTime + approachTime)
   for (const duration of [readyTime, approachTime - 0.01]) {
@@ -32,7 +32,7 @@ test('ready and approach block manual and auto attacks on spawn and on subsequen
   b.tick(0.01)
   const skill = b.casting
   assert.equal(skill.id, 'blade')
-  b.tick(skill.duration * contact - 0.001)
+  b.tick(skill.impact - 0.001)
   assert.equal(hits.length, 0)
   b.tick(0.002)
   assert.equal(hits.length, 1)

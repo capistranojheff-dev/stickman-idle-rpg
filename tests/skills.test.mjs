@@ -37,12 +37,12 @@ for (const [id, level, power, cd] of [
         assert.ok(b.cast(id))
         assert.equal(player.cooldowns[id], cd)
         assert.equal(enemy.life, enemy.hp)
-        run(b, 0.3)
+        run(b, id === 'blade' ? 1.8 : 0.3)
         assert.equal(enemy.life, enemy.hp - hero.attack * power)
         assert.equal(b.cast(id), false)
         assert.equal(b.cast('spin'), false)
         run(b, 0.05)
-        assert.equal(hits.length, 1)
+        assert.equal(hits.filter((h) => !h.i).length, 1)
         assert.equal(b.cast(id), false)
       }
     },
@@ -81,7 +81,7 @@ test('manual tap queues once behind a basic swing', () => {
 test('automatic priority, mutual exclusion and basic attacks', () => {
   const { b, player, hits } = setup()
   player.auto = true
-  run(b, 3)
+  run(b, 4)
   const hero = hits.filter((h) => h.i === 0)
   assert.deepEqual(
     hero.slice(0, 3).map((h) => h.skill.id),
@@ -98,18 +98,18 @@ test('no dead targets or cooldown reset on chapter clear and farming', () => {
   b.units[1].life = 1
   b.cast('blade')
   assert.equal(b.cast('dash'), false)
-  b.tick(1.1)
+  b.tick(1.8)
   assert.equal(player.result.kind, 'clear')
   b.tick(30)
   assert.equal(b.cast('spin'), false)
-  assert.equal(player.cooldowns.blade, 18.9)
+  assert.equal(player.cooldowns.blade, 18.2)
   assert.ok(!b.choose('farm'))
   assert.ok(openChest(player, () => true))
   assert.ok(b.claim(() => true))
   assert.ok(!b.choose('farm'))
   assert.ok(b.choose('next'))
   assert.equal(player.stage, 11)
-  assert.equal(player.cooldowns.blade, 18.9)
+  assert.equal(player.cooldowns.blade, 18.2)
   assert.equal(b.cast('blade'), false)
 })
 test('defeat, retry and reload preserve cooldowns and auto setting', () => {

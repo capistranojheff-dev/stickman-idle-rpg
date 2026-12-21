@@ -86,8 +86,10 @@ export function treasure(battle, view, persist, screens, signal, sound) {
         x = Math.max(70, Math.min(330, view.bars[1].x))
       if (opening && opening < reveal) {
         opening = Math.min(reveal, opening + dt)
-        if (opening === reveal)
+        if (opening === reveal) {
+          if (rankOf(item) > 0) sound.pulse(55)
           sound.play(['loot', 'epic', 'legendary', 'mythic'][rankOf(item)])
+        }
       }
       if (age >= dropStart && odds.hidden) odds.hidden = false
       if (age >= landing && !opening && hit.hidden) {

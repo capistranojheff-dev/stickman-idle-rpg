@@ -79,9 +79,8 @@ test('muted voices leave captions enabled, skills alternate and cannot stack', (
   dialogue.skill('dash')
   assert.equal(dialogue.line, heroLines.spin)
   assert.ok(!caption.hidden)
-  for (let i = 0; i < 35; i++) tick()
-  dialogue.skill('spin')
-  assert.equal(dialogue.line, null)
+  for (let i = 0; i < 21; i++) tick()
+  assert.equal(dialogue.line, heroLines.dash)
   for (let i = 0; i < 50; i++) tick()
   dialogue.skill('spin')
   assert.equal(dialogue.line, heroLines.spin2)
@@ -92,6 +91,7 @@ test('muted voices leave captions enabled, skills alternate and cannot stack', (
 
 test('voice preferences survive reload with previous sound levels', () => {
   const settings = {
+    vibration: false,
     music: 20,
     effects: 43,
     voice: 0,
@@ -169,4 +169,37 @@ test('grunts rotate, share a rate limit, and yield to skills and victory', (t) =
   dialogue.tick(5)
   dialogue.react('attack')
   assert.equal(dialogue.line, heroLines.yah)
+})
+
+test('three consecutive casts serialize their compressed takes without a cooldown', (t) => {
+  const { dialogue, sound } = setup(t, 1)
+  const offsets = []
+  sound.context = {
+    state: 'running',
+    createBufferSource: () => ({
+      connect() {},
+      start(_, offset) {
+        offsets.push(offset)
+      },
+      stop() {},
+    }),
+  }
+  dialogue.hero = {}
+  dialogue.heroRequest = Promise.resolve()
+  dialogue.skill('spin')
+  dialogue.tick(0.55)
+  dialogue.skill('dash')
+  dialogue.tick(0.36)
+  dialogue.skill('blade')
+  for (const line of [heroLines.spin, heroLines.dash, heroLines.blade]) {
+    assert.equal(dialogue.line, line)
+    dialogue.source.onended()
+    dialogue.tick(line.duration)
+  }
+  assert.deepEqual(offsets, [
+    heroLines.spin.offset,
+    heroLines.dash.offset,
+    heroLines.blade.offset,
+  ])
+  assert.equal(dialogue.line, null)
 })

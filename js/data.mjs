@@ -1,8 +1,8 @@
 export const hero = { hp: 120, attack: 12, defense: 1, interval: 0.88 }
 export const enemies = [
   { name: 'Shade', hp: 1, attack: 1, interval: 1.48 },
-  { name: 'Wraith', hp: 0.88, attack: 0.92, interval: 1.21 },
-  { name: 'Sentinel', hp: 1.18, attack: 1.12, interval: 1.66 },
+  { name: 'Wraith', shot: 'orb', hp: 0.88, attack: 0.92, interval: 1.21 },
+  { name: 'Sentinel', shot: 'bolt', hp: 1.18, attack: 1.12, interval: 1.66 },
 ]
 export const boss = {
   name: 'Dread Lord',

@@ -1,4 +1,4 @@
-import { contact, victoryArm } from './motion.mjs'
+import { contact, chargeArm, victoryArm } from './motion.mjs'
 import { color, sword, finish } from './art.mjs'
 
 // Source rectangles in the illustrator's 1254-unit grid. One decoded texture.
@@ -249,7 +249,9 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
     (boss ? 24 : i ? 12 : gear.Helmet ? 44 : 26)
   c.restore()
   // Front shoulder, elbow and rotating weapon share a hand pivot.
-  const arm = win ? victoryArm(win) : null
+  const blade = skill?.id === 'blade'
+  const armLift = blade ? view.lift : 0
+  const arm = blade ? chargeArm(armLift) : win ? victoryArm(win) : null
   const shoulder = arm?.[0] ?? -14
   const shoulderY = arm?.[1] ?? -51
   const elbowX = arm?.[2] ?? -10
@@ -279,17 +281,27 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
   c.save()
   c.translate(handX, handY)
   // Sweep out below the face and finish diagonally above the hair.
-  const angle =
-    1.05 +
-    win * (Math.PI * 2 + 0.77 - 1.05) -
-    view.guard * 0.34 -
-    prep * 1.46 +
-    thrust * 0.86 +
-    (spin ? Math.min(1, phase / contact) * Math.PI * 2 : 0)
+  const angle = blade
+    ? 1.05 - armLift * 0.91 + thrust * 0.66
+    : 1.05 +
+      win * (Math.PI * 2 + 0.77 - 1.05) -
+      view.guard * 0.34 -
+      prep * 1.46 +
+      thrust * 0.86 +
+      (spin ? Math.min(1, phase / contact) * Math.PI * 2 : 0)
   c.rotate(angle)
   if (i) part(c, atlas, 5, -21, -75, 42, 89)
   else {
-    if (skill?.id === 'blade') c.scale(1 + thrust, 1 + thrust)
+    if (blade) {
+      c.scale(1 + thrust, 1 + thrust)
+      c.save()
+      c.globalAlpha = armLift * 0.65
+      c.fillStyle = '#ffca48'
+      c.beginPath()
+      c.ellipse(0, -39, 10 + 3 * Math.sin(time * 18), 46, 0, 0, 7)
+      c.fill()
+      c.restore()
+    }
     if (thrust > 0.25 || spin) {
       c.strokeStyle = view.weapon
         ? color(view.weapon)
@@ -361,7 +373,7 @@ export function opponentSprite(
     sword(path, { rarity: chapter.scene === 'void' ? 'Legendary' : 'Epic' })
     c.restore()
   }
-  if (ghost || thrust > 0.25) {
+  if (ghost || (!view.shot && thrust > 0.25)) {
     c.strokeStyle = ghost ? '#dfa6ff' : chapter.accent
     c.lineWidth = 3
     c.beginPath()
