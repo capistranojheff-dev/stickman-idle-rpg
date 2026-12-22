@@ -8,7 +8,7 @@ import { difficultyPreview } from '../js/rebirth.mjs'
 
 function encounter(stage = 10) {
   const p = Object.assign(fresh(), { stage, highest: stage, level: 6 })
-  const b = new Battle(p)
+  const b = new Battle(p,undefined,()=>.5)
   b.tick(2.5)
   return b
 }
@@ -16,17 +16,17 @@ test('enrage only once, respects warning clock, caps burst and resets on retry',
   const b = encounter(),
     [h, e] = b.units
   b.attacks = 2
-  e.cooldown = 0.5
+  b.order.next=1
   b.tick(0.1)
   const interval = e.interval
   b.hit(0, e.hp * 0.7)
   b.hit(0, 1)
   assert.ok(b.warning && b.enraged)
   assert.equal(e.interval, interval / 1.15)
-  assert.equal(e.cooldown, 0.4)
+  assert.ok(Math.abs(e.cooldown-.82)<1e-6)
   e.attack = 9999
-  b.tick(0.41)
-  assert.equal(h.life, h.hp * 0.4)
+  b.tick(.83)
+  assert.equal(h.life, h.hp-Math.floor(h.hp*.55))
   b.hit(1, 9999)
   b.tick(1.1)
   assert.equal(b.player.result.summary.taken, h.hp)
@@ -39,20 +39,21 @@ for (const stage of [10, 20, 30, 40, 50])
     const b = encounter(stage),
       [h, e] = b.units
     b.attacks = 2
-    e.cooldown = 0.2
-    b.tick(0.05)
-    assert.equal(b.warning, true)
-    assert.equal(b.cast('dash'), true)
-    b.tick(0.16)
+    b.order.next=0
+    assert.ok(b.cast('dash'))
+    b.tick(.5)
+    b.tick(.05)
+    assert.ok(b.warning)
+    b.tick(.88)
     assert.equal(b.attacks, 3)
     assert.equal(h.life, h.hp)
-    assert.equal(b.slow + b.burn, 0)
+    assert.deepEqual(h.effects,{})
   })
 for (const stage of [30, 40])
   test('projectile lands once at ' + stage, () => {
     const b = encounter(stage),
       [h, e] = b.units
-    e.cooldown = 0.4
+    b.order.next=1;b.tick(b.pattern.wind+.01)
     b.tick(0.01)
     assert.equal(b.projectile.kind, stage === 30 ? 'ice' : 'fire')
     assert.equal(h.life, h.hp)

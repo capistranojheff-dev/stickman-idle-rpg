@@ -72,14 +72,11 @@ export function initUI(battle, onBuy, signal) {
           ? battle.intro > 0.55
             ? 'Boss Approaching'
             : 'FIGHT'
-          : battle.warning
-            ? (battle.enraged ? 'ENRAGED · ' : '⚠ ') + battle.pattern.move
+          : battle.action?.skip?battle.action.skip: battle.warning
+            ? (battle.enraged ? 'ENRAGED · ' : '⚠ ') + battle.action.name
             : battle.enraged && battle.active
               ? 'ENRAGED · ATK ↑ Speed ↑'
-              : battle.slow
-                ? 'Slowed'
-                : battle.burn
-                  ? 'Burning'
+
                   : '',
     )
     get('alert').classList.toggle('danger', battle.warning || battle.enraged)
@@ -89,8 +86,7 @@ export function initUI(battle, onBuy, signal) {
       p.chest ||
         battle.intro ||
         battle.warning ||
-        battle.slow ||
-        battle.burn ||
+        battle.action?.skip ||
         battle.enraged,
     )
     get('back').hidden = !p.farming
@@ -130,7 +126,7 @@ export function initUI(battle, onBuy, signal) {
         write(
           get('summary'),
           s
-            ? `${Number(s.seconds).toFixed(1)}s · Dealt ${Math.round(s.dealt)} · Taken ${Math.round(s.taken)}`
+            ? `${Number(s.seconds).toFixed(1)}s · ${s.actions??0} turns · Dealt ${Math.round(s.dealt)} · Taken ${Math.round(s.taken)}`
             : '',
         )
         const bonus = p.result.bonus

@@ -1,4 +1,5 @@
-// Seconds of active combat. Order also determines the action bar layout.
+// turns is the number of subsequent hero opportunities to recharge.
+// cooldown is only the legacy seconds denominator for existing saves.
 export const skills = [
   {
     id: 'spin',
@@ -7,6 +8,7 @@ export const skills = [
     level: 2,
     power: 2,
     cooldown: 5,
+    turns: 3,
     duration: 0.55,
     color: '#65e6ff',
     icon: 'M4 19C1 4 27 -2 31 14C25 6 13 9 11 15L16 14L8 23Z M30 17C30 31 7 35 3 22C12 29 22 24 23 20L18 21L26 12Z',
@@ -18,6 +20,7 @@ export const skills = [
     level: 4,
     power: 3,
     cooldown: 8,
+    turns: 4,
     duration: 0.36,
     invulnerable: true,
     color: '#56c4ff',
@@ -30,6 +33,7 @@ export const skills = [
     level: 6,
     power: 6,
     cooldown: 20,
+    turns: 8,
     duration: 3,
     impact: 2.3,
     color: '#ffd16a',

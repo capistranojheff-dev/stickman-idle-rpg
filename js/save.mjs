@@ -7,7 +7,7 @@ import { creditGold } from './currency.mjs'
 import { skills, skillState } from './skills.mjs'
 import { fresh } from './progression.mjs'
 import { offline, stages, lastStage, chapters } from './data.mjs'
-const key = 'stickman-idle-rpg:player',
+const legacyKey = 'stickman-idle-rpg:player',
   version = 9
 const migrations = {
   8(data) {
@@ -85,9 +85,10 @@ const migrations = {
 }
 export function save(player, time = Date.now(), session) {
   try {
+    const key=slotKey(session?.slot)
     // A stale tab must not overwrite a newer enhancement on pagehide.
     if (session && localStorage.getItem(key) !== session.snapshot) return false
-    const snapshot = JSON.stringify({ version, time, player })
+    const snapshot = JSON.stringify({ version, time, player, encounter:session?.battle?.snapshot() })
     localStorage.setItem(key, snapshot)
     if (session) session.snapshot = snapshot
     return true
@@ -105,7 +106,7 @@ export function earnings(time, now) {
 export function load(now = Date.now(), session) {
   let data
   try {
-    const snapshot = localStorage.getItem(key)
+    const snapshot = localStorage.getItem(slotKey(session?.slot))
     if (session) session.snapshot = snapshot
     data = JSON.parse(snapshot)
     if (!data) return { player: fresh(), gold: 0 }
@@ -165,8 +166,33 @@ export function load(now = Date.now(), session) {
     redirectFarm(p)
     unlockExpansion(p)
     creditGold(p, gold)
-    return { player: p, gold }
+    return { player: p, gold, encounter:data.encounter }
   } catch {
     return { player: fresh(), gold: 0, readOnly: true }
   }
+}
+
+function slotKey(id=1){
+ if(![1,2,3].includes(id))throw Error('Invalid character slot')
+ return id===1?legacyKey:legacyKey+':'+id
+}
+export function slots(){
+ return [1,2,3].map(slot=>{
+ try{
+ const raw=localStorage.getItem(slotKey(slot))
+ if(raw===null)return {slot,empty:true}
+ const {time}=JSON.parse(raw)
+ const data=load(time,{slot})
+ if(data.readOnly)throw Error()
+ const {name='Hero',level,stage,lifetime}=data.player
+ return {slot,name,level,stage,rebirths:lifetime.rebirths,time}
+ }catch{return {slot,unavailable:true}}
+ })
+}
+export function create(slot,name){
+ const player=fresh()
+ player.name=name.trim().slice(0,16)
+ if(!player.name)return false
+ player.tutorial=true
+ return save(player,Date.now(),{slot,snapshot:null})
 }
