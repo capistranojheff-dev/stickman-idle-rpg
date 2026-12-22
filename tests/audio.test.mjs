@@ -123,7 +123,7 @@ test('animation edges trigger one roar, swing, impact and celebration without re
   audio.play = (n) => heard.push(n)
   audio.score = () => {}
   const view = { boss: true, dead: -1, phase: [0, 0] }
-  const battle = { intro: 1.9 }
+  const battle = { intro: 1.9, action: { i: 0 } }
   const draw = () => audio.frame(battle, view, 0)
   draw()
   draw()
@@ -206,4 +206,14 @@ test('an immediate return from background recovers a late suspend without duplic
   assert.equal(audio.context.state, 'running')
   audio.unlock()
   assert.equal(resumes, 1)
+})
+
+test('handoff stops stale attack cues without cutting a level reward', () => {
+  const { audio, starts } = mixer()
+  audio.play('spin')
+  audio.play('impact')
+  audio.play('level')
+  audio.event('turn', {})
+  assert.ok(starts[0].stopped && starts[1].stopped)
+  assert.ok(!starts[2].stopped)
 })

@@ -1,9 +1,9 @@
-# Stickman Idle RPG v0.5.4c.2 · Turn-based combat and adventure startup
+# Stickman Idle RPG v0.5.4c.3 · Alternating combat and mobile design
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is bundled locally. No installation, build step, account or external assets are required.
 
-[See the release checks and gameplay screenshots](docs/v054c2/README.md). Run `node tools/balance.mjs` for five deterministic campaigns.
+[See the release checks and gameplay screenshots](docs/v054c3/README.md). Run `node tools/balance.mjs` for five deterministic campaigns.
 
 ## Start an adventure
 
@@ -23,7 +23,7 @@ The existing animation loop supplies movement and attack phases. Combat events s
 
 Use **Voices** and **Subtitles** independently in Settings. Mute All leaves captions available. The game lowers the music while a line plays, then restores the selected level.
 
-The hero alternates between two calls per skill and queues consecutive casts behind the active line. Defeat, confirmed Rebirth and the start of the victory pose have priority over skill calls. A single speaker plays at a time. During boss entrances the challenge and reply use the temporarily locked action row. **Skip Intro** jumps to **FIGHT**. Both paths keep attacks and damage disabled until that cue ends.
+The hero alternates between two calls per skill and clears stale calls before the opposing action. Defeat, confirmed Rebirth and the start of the victory pose have priority over skill calls. A single speaker plays at a time. During boss entrances the challenge and reply use the temporarily locked action row. **Skip Intro** jumps to **FIGHT**. Both paths keep attacks and damage disabled until that cue ends.
 
 A shared 2.6-second cooldown limits attack and damage reactions. Repeating the same kind of reaction requires another 1.5 seconds. Skill calls and the victory cheer can interrupt a grunt. Grunts have no text overlay.
 
@@ -39,7 +39,7 @@ The current chapter uses shared WebP sheets and regular enemy sprites. Clearing 
 
 ## Release caching
 
-Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=054c2) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
+Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=054c3) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
 
 ## Run
 
@@ -57,12 +57,12 @@ Hold the phone upright. On desktop the game stays in a centered portrait panel.
 
 Each regular encounter starts with a 0.5 second guard and a 0.9 second approach before either side can attack or cast. After a win, the hero walks into the next encounter. Bosses retain their cinematic entrances and the hero raises his sword for 1.5 seconds before the treasure drops.
 
-The first actor is drawn in proportion to speed. Equal speeds then alternate. Faster fighters can earn extra actions, with at most two consecutive opportunities. Recovery and projectile travel belong to the active turn. Tap **1×** to accelerate ordinary actions. Dialogue, introductions, Divine Blade, victories and chest animations keep their original pace.
+The first actor is drawn in proportion to speed. After that, turns alternate strictly. A stunned or frozen fighter forfeits each affected opportunity. Each recovery is followed by a 320 ms handoff at 1×. Recovery and projectile travel belong to the active turn. Tap **1×** to accelerate ordinary actions. Dialogue, introductions, Divine Blade, victories and chest animations keep their original pace.
 
 The swordsman fights automatically. Spend gold on Attack, Max HP and Defense.
 Each victory awards gold and EXP. Leveling improves all three stats.
 Each fight starts at full health. Every tenth stage ends a chapter. A boss
-warns you before every third hit. At 30% HP, Enrage adds 15% attack speed and 12% post-defense damage once per fight. A direct boss hit is capped at 55% of Max HP. Spend gold during combat or after defeat.
+warns you before every third hit. At 30% HP, Enrage shortens attack preparation by 10% and adds 12% post-defense damage once per fight. A direct boss hit is capped at 55% of Max HP. Spend gold during combat or after defeat.
 
 - **Chapter Cleared** and **Defeated** show active battle time and actual damage dealt and taken, excluding overkill. Chapter Cleared shows the total rewards, including any first-clear bonus.
   Choose Next Chapter after claiming the chest, or Rebirth Now at the finale.
@@ -101,7 +101,7 @@ chance. Bonuses scale with boss stage and rarity. Starter gear retains its
 original stats and rarity labels. Repeat kills earn no extra first-clear bonus.
 
 - Weapons, helmets and armor add flat Attack, Defense and Max HP after Rebirth bonuses.
-- Boots increase basic attacks per second. Skill cooldowns are unchanged.
+- Boots improve the chance to act first. Skill cooldowns are unchanged.
 - Rings add critical chance. Critical damage starts at 150% and necklaces add
   percentage points. Basic attacks and skills each roll once per hit.
 
@@ -153,7 +153,7 @@ Divine Blade charges for a downward hit at 2.3 seconds and finishes recovery at 
 
 With Auto Skill off, queue one ready skill for the next available hero action. Shadow Dash evades the next enemy attack. Divine Blade grants a short shield. Whirlwind Slash can break defense. Recharge counts subsequent hero opportunities, including skipped ones, and carries across stages, defeat and reload.
 
-Stun and Freeze share a two-opportunity immunity after a skip. Burn and Poison deal periodic damage. Slow reduces speed, Silence blocks skills, Defense Break weakens armor, Shield reduces incoming damage and Regeneration restores HP. Durations count the affected fighter’s opportunities. Bosses resist 45% of resistible effects, ranged units 20% and others 15%.
+Stun and Freeze share a two-opportunity immunity after a skip. Burn and Poison deal periodic damage. Slow lengthens basic preparation by 25%, Silence blocks skills, Defense Break weakens armor, Shield reduces incoming damage and Regeneration restores HP. Durations count the affected fighter’s opportunities. Bosses resist 45% of resistible effects, ranged units 20% and others 15%.
 
 ## Rebirth
 

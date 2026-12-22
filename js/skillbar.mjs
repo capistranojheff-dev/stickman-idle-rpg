@@ -65,7 +65,7 @@ export function initSkillBar(battle, persist, signal) {
         item.turns = turns
         button.children[2].classList.toggle('queued', turns < 0)
         button.children[2].textContent =
-          turns < 0 ? 'Queued' : turns ? turns + 'T' : ''
+          turns < 0 ? 'Queued' : turns ? turns + (turns === 1 ? ' Turn' : ' Turns') : ''
         button.style.setProperty(
           '--left',
           (100 * Math.max(0, turns)) / skill.turns + '%',

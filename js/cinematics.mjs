@@ -161,8 +161,8 @@ export function bossMotion(v, x, phase, prep, time) {
   }
   c.restore()
   return scene === 'forest'
-    ? -prep * (v.warning ? 66 : 44)
+    ? -prep * (v.warning ? 34 : 25)
     : v.warning
-      ? -prep * 24
+      ? -prep * 15
       : 0
 }

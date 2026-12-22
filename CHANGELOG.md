@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.4c.3 — Strict alternating turns and mobile design
+
+- Speed weights only the opening roll. Pass control after recovery and a 320 ms pause. Stun and Freeze consume the owner's scheduled opportunities. Discard old speed credits when continuing a fight.
+- Synchronize movement, projectiles, contact, recoil, return and audio with the current action. Extend Whirlwind Slash and Shadow Dash, preserve Divine Blade's 2.3-second impact and move damage text below the fighters.
+- Rotate the Thorn King's arm at fixed lengths, attach the two sword bosses' weapons to their painted fists and adjust boss headroom. Show active and skipped turns, full cooldown labels and grounded highlights.
+- Widen portrait layouts, enlarge the title hero, controls and labels, and show portrait cards for occupied slots. Retain the existing storage keys, equipment and progression.
+
 ## 0.5.4c.2 — Turn-based combat, mobile UI and adventure startup
 
 - Resolve one action at a time with speed-based initiative, turn cooldowns, queued skills, enemy specials and nine status effects. Keep full-length introductions and Divine Blade.

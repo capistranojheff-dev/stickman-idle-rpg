@@ -14,31 +14,31 @@ export function ease(x) {
   return t * t * (3 - 2 * t)
 }
 
-export function attackPhase(skill, remaining, cooldown, wind, i) {
-  if (skill?.impact) {
-    const elapsed = skill.duration - remaining
-    // Hold at the top, sweep over the last quarter second, then recover.
-    if (elapsed < skill.impact)
-      return (
-        0.13 * ease(elapsed / 0.55) +
-        0.27 * ease((elapsed - skill.impact + 0.26) / 0.26)
-      )
-    return (
-      contact +
-      (1 - contact) *
-        clamp01((elapsed - skill.impact) / (skill.duration - skill.impact))
-    )
-  }
-  if (skill) return clamp01(1 - remaining / skill.duration)
-  if (remaining) return 1 - ((1 - contact) * remaining) / recovery[i]
-  return contact * ease(1 - cooldown / wind)
-}
 export function lunge(phase) {
   if (phase < contact) return ease((phase / contact - 0.34) / 0.66)
   return 1 - ease((phase - contact) / (1 - contact))
 }
 
-// Share the space between simultaneous lunges without changing attack timers.
+// Sample the scheduler clock. Projectiles release before damage lands.
+export function turnPhase(action, i, skill) {
+  if (!action || action.i !== i || action.skip) return 0
+  const { elapsed, contact: impact, home = action.duration, shot } = action
+  const release = shot ? impact - flightTime : impact
+  if (elapsed < release) {
+    if (skill?.impact) {
+      // Hold the charged blade until the final quarter-second.
+      return 0.13 * ease(elapsed / 0.55) +
+        0.27 * ease((elapsed - impact + 0.26) / 0.26)
+    }
+    const announce = Math.min(0.1, release / 4)
+    return contact * ease((elapsed - announce) / (release - announce))
+  }
+  const back = shot ? release : impact + 0.16
+  if (elapsed >= home) return 0
+  return contact + (1 - contact) * ease((elapsed - back) / (home - back))
+}
+
+// Keep the attacker outside the defender’s body.
 export function limitReach(distance, aspect, boss) {
   const available = 192 - Math.min(104, aspect * (boss ? 96 : 78))
   const sum = distance[0] + distance[1]

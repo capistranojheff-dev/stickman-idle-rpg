@@ -40,7 +40,7 @@ for (const [id, level, power, cd] of [
         b.tick(0)
         assert.equal(player.cooldowns[id], cd)
         assert.equal(enemy.life, enemy.hp)
-        run(b, id === 'blade' ? 2.3 : 0.3)
+        run(b, b.action.contact)
         assert.equal(enemy.life, enemy.hp - hero.attack * power)
         assert.equal(b.cast(id), false)
         assert.equal(b.cast(id), false)
@@ -69,9 +69,9 @@ for (const [id, level, power, cd] of [
 test('dash dodges the next enemy action only', () => {
   const { b } = setup()
   b.cast('dash')
-  run(b, 1.4)
+  run(b, 2.6)
   assert.equal(b.summary.taken, 0)
-  run(b, 2)
+  run(b, 3.8)
   assert.ok(b.summary.taken > 0)
 })
 test('manual tap queues once behind a basic swing', () => {
@@ -80,14 +80,14 @@ test('manual tap queues once behind a basic swing', () => {
   assert.ok(b.cast('spin'))
   assert.equal(b.cast('dash'), false)
   assert.equal(hits.length, 1)
-  run(b, 0.9)
+  run(b, 3.1)
   assert.equal(hits.length, 3)
   assert.equal(hits[2].skill.id, 'spin')
 })
 test('automatic priority, mutual exclusion and basic attacks', () => {
   const { b, player, hits } = setup()
   player.auto = true
-  run(b, 7.3)
+  run(b, 14)
   const hero = hits.filter((h) => h.i === 0)
   assert.deepEqual(
     hero.slice(0, 3).map((h) => h.skill.id),
@@ -122,9 +122,10 @@ test('defeat, retry and reload preserve cooldowns and auto setting', () => {
   const { b, player } = setup()
   b.cast('blade')
   b.units[0].life = 1
-  b.tick(3)
+  b.tick(0)
+  b.tick(b.busy)
   b.tick(0.01)
-  b.tick(0.4)
+  b.tick(0.7)
   b.tick(1.1)
   assert.equal(player.result.kind, 'defeat')
   const left = player.cooldowns.blade

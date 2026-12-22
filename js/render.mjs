@@ -10,8 +10,7 @@ import {
   victoryEnd,
   victoryArm,
   travelTime,
-  recovery,
-  attackPhase,
+  turnPhase,
   lunge,
 } from './motion.mjs'
 import {
@@ -116,7 +115,6 @@ export class Renderer {
   reset() {
     this.heavyHit = false
     this.shake = 0
-    this.contacts = 0
     this.pan = 0
     this.guard = 0
     this.stride = 0
@@ -128,7 +126,7 @@ export class Renderer {
     this.bars = [healthBar(), healthBar()]
     this.phase = [0, 0]
     this.distance = [0, 0]
-    this.swing = [0, 0]
+    this.finishSide = null
     this.hit = [0, 0]
     this.dead = -1
     this.age = 0
@@ -138,23 +136,13 @@ export class Renderer {
     if (type === 'round') return this.reset()
     if (type === 'death') {
       this.dead = i
-      if (!i) {
-        this.skill = null
-        this.swing[0] = 0
-      }
       this.age = 0
       return
     }
-    if (type === 'cast') {
-      this.skill = skill
-      this.swing[0] = skill.duration
-      return
-    }
+
     if (type === 'evade') {
       // A miss still finishes the attack, without shaking or flinching.
       this.specialImpact = special
-      this.swing[i] = recovery[i]
-      this.contacts |= 1 << i
       return
     }
     if (type !== 'strike') return
@@ -165,19 +153,14 @@ export class Renderer {
       if (special) this.shake = 0.12
     }
     if (!i && !skill) this.skill = null
-    // Start recovery on the exact frame combat reports contact.
-    if (!burn)
-      this.swing[i] = skill
-        ? skill.duration - (skill.impact ?? skill.duration * contact)
-        : recovery[i]
-    if (!burn) this.contacts |= 1 << i
+    this.finishSide = burn ? null : i
     if (!i) this.heavyHit = critical
     this.hit[1 - i] = 0.28
     const targetX = i ? 100 : 300
     const x = Math.max(45, Math.min(355, targetX + (i ? 42 : -36)))
     this.effects.push({
       x,
-      y: 343,
+      y: 365,
       t: 0,
       critical,
       damage: critical ? Math.round(damage) + '!' : String(Math.round(damage)),
@@ -202,11 +185,11 @@ export class Renderer {
     const { units, intro, warning } = battle
     if (this.loading || (!battle.player.classic && !this.atlas)) return
     this.enraged = battle.enraged && battle.active
-    this.shot =
-      units[1].shot ||
-      (units[1].boss &&
-        (this.swing[1] ? !this.specialImpact : battle.attacks % 3 !== 2) &&
-        battle.pattern.shot)
+    this.shot = battle.action?.i === 1
+      ? battle.action.shot
+      : units[1].shot ||
+        (units[1].boss && battle.attacks % 3 !== 2 && battle.pattern.shot)
+    this.activeSide = battle.action?.skip ? null : battle.action?.i
     this.opponent = units[1].name
     this.pattern = battle.pattern
     this.reduced = battle.player.reduced
@@ -247,26 +230,13 @@ export class Renderer {
       )
     const aspect = (this.canvas.height * 400) / (this.canvas.width * 440)
     for (let i = 0; i < 2; i++) {
-      if (!(this.contacts & (1 << i))) {
-        this.swing[i] =
-          !i && battle.casting && !battle.delay
-            ? Math.max(0, battle.casting.duration - battle.action.elapsed)
-            : Math.max(0, this.swing[i] - dt)
-      }
       this.hit[i] = Math.max(0, this.hit[i] - dt)
-      const skill = !i && this.swing[i] > 0 ? this.skill : null
-      const wind = units[i].boss ? this.pattern.wind : i ? 0.24 : 0.16
-      this.phase[i] = attackPhase(
-        skill,
-        this.swing[i],
-        this.dead >= 0 || battle.action?.i !== i || battle.action.done
-          ? Infinity
-          : units[i].cooldown - (i && this.shot ? flightTime : 0),
-        wind,
-        i,
-      )
-      if (i && battle.projectile)
-        this.phase[i] = 1 - ((1 - contact) * units[i].cooldown) / flightTime
+      const phase = turnPhase(battle.action, i, battle.casting)
+      // Lethal hits cancel the action. Finish only the living attacker's recoil.
+      this.phase[i] = this.finishSide === i && this.dead >= 0
+        ? contact + (1 - contact) * ease(this.age / 0.44) : phase
+      const skill = !i && phase ? battle.casting : null
+      if (!i) this.skill = skill
       const reach =
         skill?.id === 'dash'
           ? 165
@@ -300,7 +270,7 @@ export class Renderer {
     }
     if (this.shot && battle.active) this.missile(battle)
     const call = this.skill
-    if (call && this.swing[0] > 0 && this.dead < 0) {
+    if (call && this.dead < 0) {
       c.save()
       c.textAlign = 'center'
       c.font = call.impact ? '1000 25px system-ui' : '900 21px system-ui'
@@ -312,7 +282,6 @@ export class Renderer {
       c.fillText(title, 200, 409)
       c.restore()
     }
-    this.contacts = 0
     for (let j = this.effects.length - 1; j >= 0; j--) {
       const e = this.effects[j]
       e.t += dt
@@ -386,7 +355,7 @@ export class Renderer {
     const c = this.c,
       ink = i ? '#22142e' : '#0a0a15',
       accent = i ? this.chapter.accent : '#ff4030'
-    const skill = !i && this.swing[i] > 0 ? this.skill : null
+    const skill = !i ? this.skill : null
     const phase = this.phase[i]
     const prep = phase < contact ? Math.sin((Math.PI * phase) / contact) : 0
     const dash = skill?.id === 'dash',
@@ -491,6 +460,11 @@ export class Renderer {
     c.beginPath()
     c.ellipse(0, 1, 34, 5, 0, 0, 7)
     c.fill()
+    if (i === this.activeSide) {
+      c.strokeStyle = i ? '#ff9965' : '#ffdc71'
+      c.lineWidth = 3
+      c.stroke()
+    }
     const dissolve = i && this.shot === 'orb'
     if (fall && dissolve) {
       c.save()

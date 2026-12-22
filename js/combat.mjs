@@ -114,6 +114,10 @@ export class Battle {
       'walking',
     ])
       this[key] = s[key]
+    // Discard banked extra turns in old snapshots without replaying a hit.
+    if (this.order.last != null) this.order.next = 1 - this.order.last
+    delete this.order.credit
+    delete this.order.streak
     // Replay the gated conversation if interrupted, never an already landed strike.
     this.intro = s.intro ? introDuration : 0
     // Gear transactions commit before their UI refresh. Reconcile the saved HP
@@ -338,9 +342,9 @@ export class Battle {
     if (this.statusTurn) {
       this.statusTurn.wait -= dt
       if (this.statusTurn.wait > 0) return
-      const { i, skip, silence } = this.statusTurn
+      const { i, skip, silence, slowed } = this.statusTurn
       this.statusTurn = null
-      this.startAction(i, skip, silence)
+      this.startAction(i, skip, silence, slowed)
       return
     }
     if (!this.action) this.beginTurn()
@@ -368,17 +372,18 @@ export class Battle {
     }
   }
   beginTurn() {
-    const i = takeTurn(this.order, this.units),
+    const i = takeTurn(this.order),
       unit = this.units[i]
+    const slowed = !!unit.effects.slow
     const { skip, silence, damage } = begin(unit)
     if (damage) {
       this.hit(1 - i, damage, false, null, true)
-      if (this.active) this.statusTurn = { i, skip, silence, wait: 0.28 }
+      if (this.active) this.statusTurn = { i, skip, silence, slowed, wait: 0.28 }
       return
     }
-    this.startAction(i, skip, silence)
+    this.startAction(i, skip, silence, slowed)
   }
-  startAction(i, skip, silence) {
+  startAction(i, skip, silence, slowed) {
     const unit = this.units[i]
     const move = enemyMove(
       this.units[1],
@@ -401,15 +406,19 @@ export class Battle {
     const wind = i ? (unit.boss ? this.pattern.wind : 0.24) : 0.16
     const landing = skill
       ? (skill.impact ?? skill.duration * contact)
-      : Math.max(special ? 0.92 : 0.38, wind + (shot ? flightTime : 0))
+      : Math.max(special ? 0.92 : 0.56, wind + (shot ? flightTime : 0)) *
+        (slowed ? 1.25 : i && this.enraged ? 0.9 : 1)
     const name = skip || skill?.name || (i && !silence ? move.name : 'Strike')
+    // Contact, hit hold, return, guard recovery, then a quiet handoff.
+    const home = landing + 0.16 + recovery[i] + 0.12
     this.action = {
+      home,
       i,
       elapsed: 0,
       contact: landing,
       duration: skip
-        ? 0.48
-        : Math.max(skill?.duration || 0, landing + Math.max(0.34, recovery[i])),
+        ? 0.86
+        : Math.max(skill?.duration || 0, home + 0.1) + 0.32,
       special,
       shot,
       name,
@@ -421,9 +430,9 @@ export class Battle {
     unit.cooldown = skip ? unit.interval : landing
     this.warning = special
     this.note((i ? unit.name : 'Hero') + ' · ' + name)
+    this.emit('turn', {})
     if (skill) this.emit('cast', { skill })
     if (shot === 'orb') this.emit('projectile', { kind: 'chant' })
-    this.emit('turn', {})
   }
   impact(a) {
     const { i, special, effect } = a,

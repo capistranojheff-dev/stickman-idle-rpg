@@ -1,4 +1,4 @@
-// Virtual initiative advances only between complete actions. Never run two clocks.
+// Speed weights the opener only. A skipped opportunity also passes control.
 export function speeds(units) {
   return units.map((u) =>
     Math.round((100 / u.interval) * (u.effects?.slow?.turns ? 0.75 : 1)),
@@ -7,19 +7,13 @@ export function speeds(units) {
 export function initiative(units, roll) {
   const [a, b] = speeds(units)
   const first = roll < a / (a + b) ? 0 : 1
-  return { next: first, credit: [0, 0], last: null, streak: 0, count: 0 }
+  return { next: first, last: null, count: 0 }
 }
-export function takeTurn(state, units) {
+export function takeTurn(state) {
   const i = state.next
   state.count++
-  state.streak = i === state.last ? state.streak + 1 : 1
   state.last = i
-  const speed = speeds(units)
-  state.credit[i] += Math.max(0.5, Math.min(2, speed[1 - i] / speed[i])) ** 0.5
-  const gap = state.credit[i] - state.credit[1 - i]
-  state.next = gap < -1e-6 && state.streak < 2 ? i : 1 - i
-  const offset = Math.min(...state.credit)
-  state.credit = state.credit.map((n) => n - offset)
+  state.next = 1 - i
   return i
 }
 export const enemySkills = {

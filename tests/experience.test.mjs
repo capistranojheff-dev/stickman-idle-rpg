@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Battle } from '../js/combat.mjs'
 import { fresh } from '../js/progression.mjs'
-import { chargeArm, attackPhase, contact, flightTime } from '../js/motion.mjs'
+import { chargeArm, turnPhase, contact, flightTime } from '../js/motion.mjs'
 import { GameAudio, preferences } from '../js/audio.mjs'
 
 function encounter(stage) {
@@ -59,8 +59,8 @@ test('Divine Blade contact, recovery and fixed joint lengths', () => {
   assert.equal(enemy.life, enemy.hp)
   b.tick(0.001)
   assert.ok(enemy.life < enemy.hp)
-  assert.ok(Math.abs(attackPhase(s, b.busy) - contact) < 0.0001)
-  b.tick(0.701)
+  assert.ok(Math.abs(turnPhase(b.action, 0, s) - contact) < 0.0001)
+  b.tick(b.busy)
   assert.ok(!b.casting)
   for (const classic of [true, false]) {
     const lengths = (t) => {
