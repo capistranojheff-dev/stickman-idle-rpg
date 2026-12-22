@@ -3,7 +3,7 @@ export const effects = {
   freeze: ['❄', 'Freeze', 'Skip an action'],
   burn: ['♨', 'Burn', 'Take fire damage'],
   poison: ['☠', 'Poison', 'Take poison damage'],
-  slow: ['↓', 'Slow', 'Speed −25%'],
+  slow: ['↓', 'Slow', 'Longer attack preparation (+25%)'],
   break: ['⚔', 'Defense Break', 'Defense −25%'],
   silence: ['×', 'Silence', 'Basic attacks only'],
   shield: ['◇', 'Shield', 'Incoming damage −30%'],

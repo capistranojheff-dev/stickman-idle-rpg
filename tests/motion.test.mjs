@@ -6,9 +6,8 @@ import {
   approachTime,
   readyTime,
   contact,
-  recovery,
   travelTime,
-  attackPhase,
+  turnPhase,
   lunge,
   limitReach,
   victoryArm,
@@ -46,9 +45,10 @@ test('ready and approach block manual and auto attacks on spawn and on subsequen
 })
 test('both attackers reach full extension on impact then recover separately', () => {
   for (const i of [0, 1]) {
-    const wind = i ? 0.24 : 0.16
-    assert.equal(attackPhase(null, 0, wind, wind, i), 0)
-    const impact = attackPhase(null, recovery[i], 0, wind, i)
+    const a = {i, elapsed: 0, contact: 0.56, home: 1.06}
+    assert.equal(turnPhase(a, i), 0)
+    a.elapsed = a.contact
+    const impact = turnPhase(a, i)
     assert.equal(impact, contact)
     assert.equal(lunge(impact), 1)
     assert.equal(lunge(1), 0)
@@ -66,11 +66,11 @@ test('independent strikes land once each and pause after defeat', () => {
   b.tick(b.arrival)
   b.order.next = 0
   b.random = () => 0.5
-  b.tick(0.37)
+  b.tick(0.55)
   assert.deepEqual(events, [])
   b.tick(0.02)
   assert.deepEqual(events, [0])
-  b.tick(0.35)
+  b.tick(b.busy)
   b.tick(0.6)
   assert.deepEqual(events, [0, 1])
 })

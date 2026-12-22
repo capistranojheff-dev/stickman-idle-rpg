@@ -6,7 +6,7 @@ import { fresh, opponent, advance, cost } from '../js/progression.mjs'
 import { save, load } from '../js/save.mjs'
 
 function fight(b) {
-  for (let n = 0; n < 1800; n++) {
+  for (let n = 0; n < 4500; n++) {
     b.tick(1 / 30)
     if (b.delay) {
       const hp = b.units[0].life
@@ -51,20 +51,26 @@ test('defeat pauses until retry and never rolls back', () => {
 })
 test('early progression and boss balance', () => {
   for (let n = 1; n <= 50; n++) assert.equal(opponent(n).boss, n % 10 === 0)
-  for (const spending of [false, true]) {
-    const p = fresh(),
-      b = new Battle(p)
-    for (let n = 1; n <= 9; n++) {
-      assert.ok(fight(b) > 0)
-      if (spending) for (const k of Object.keys(p.ranks)) b.upgrade(k)
-    }
-    assert.equal(p.stage, 10)
-    assert.ok(p.level > 1)
-    assert.equal(fight(b) > 0, spending)
-    assert.equal(p.stage, 10)
-    assert.equal(p.highest, spending ? 11 : 10)
-    assert.equal(p.result.kind, spending ? 'clear' : 'defeat')
+  const p = fresh()
+  const b = new Battle(p, undefined, () => 0.5)
+  // Without extra actions a basic-only hero now needs upgrades before stage 10.
+  for (let i = 1; i <= 6; i++) assert.ok(fight(b) > 0)
+  assert.equal(fight(b), 0)
+  assert.equal(p.stage, 7)
+  assert.ok(b.choose('retry'))
+  p.auto = true
+  for (let round = 0; round < 20; round++) {
+    const cheapest = () => Object.keys(p.ranks).sort((a, c) => cost(p,a) - cost(p,c))[0]
+    while (b.upgrade(cheapest())) {}
+    if (!fight(b)) {
+      assert.equal(p.stage, 10)
+      assert.ok(b.choose('farm'))
+    } else if (p.farming) {
+      assert.ok(b.choose('return'))
+    } else if (p.result) break
   }
+  assert.equal(p.highest, 11)
+  assert.equal(p.result.kind, 'clear')
 })
 test('upgrades increase stats, deduct gold and increase cost', () => {
   const p = fresh(),
@@ -127,13 +133,14 @@ test('v0.1 saves retain stats, earnings and legacy stage', () => {
   }
 })
 test('defeat allows upgrades, repeated farming and return to highest', () => {
-  const p = { ...fresh(), stage: 10, highest: 10, gold: 50 }
+  const p = { ...fresh(), stage: 10, highest: 10, gold: 50, level: 3, auto: true }
   const b = new Battle(p)
   assert.equal(fight(b), 0)
   assert.ok(b.upgrade('attack'))
   b.tick(20)
   assert.equal(b.units[0].life, 0)
   assert.equal(p.gold, 35)
+  b.random = () => 0.5
   assert.ok(b.choose('farm'))
   for (let n = 0; n < 3; n++) {
     assert.ok(fight(b) > 0)
@@ -154,7 +161,7 @@ test('intro holds attacks and special is telegraphed', () => {
   b.random = () => 0.5
   b.tick(1)
   assert.equal(b.units[0].cooldown, 0.88)
-  for (; time < 10 && events.length < 2; time += 0.033) b.tick(0.033)
+  for (; time < 15 && events.length < 2; time += 0.033) b.tick(0.033)
   assert.equal(events.length, 2)
   assert.ok(events[1] - events[0] > 0.85)
 })
@@ -162,7 +169,7 @@ test('clear survives reload, victory disallows farming and replay grants only ba
   let raw
   globalThis.localStorage = { setItem: (k, v) => (raw = v), getItem: () => raw }
   const p = { ...fresh(), stage: 10, highest: 10 }
-  p.ranks.attack = 400
+  p.ranks.attack = 500
   fight(new Battle(p))
   assert.equal(p.completed, 1)
   assert.equal(p.result.bonus, 40)
@@ -190,12 +197,13 @@ test('clear survives reload, victory disallows farming and replay grants only ba
 test('campaign can be completed with earned upgrades and farming', () => {
   const p = fresh(),
     b = new Battle(p)
+  b.random = () => 0.5
   for (let i = 0; i < 200; i++) {
     fight(b)
     if (p.result?.kind === 'clear') {
       if (!b.choose('next')) break
     } else if (p.result) b.choose('farm')
-    else if (p.farming) b.choose('return')
+    else if (p.farming && i % 4 === 0) b.choose('return')
     for (const k of Object.keys(p.ranks)) b.upgrade(k)
   }
   assert.equal(p.completed, 5)

@@ -42,6 +42,7 @@ for (const stage of [10, 20, 30, 40, 50])
     b.order.next = 0
     assert.ok(b.cast('dash'))
     b.tick(0.5)
+    b.tick(b.busy)
     b.tick(0.05)
     assert.ok(b.warning)
     b.tick(0.88)

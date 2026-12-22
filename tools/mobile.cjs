@@ -34,8 +34,16 @@ const assert = require('node:assert/strict')
     await p.goto(process.env.URL)
     await wait(700)
     assert.equal(await p.evaluate((k) => localStorage.getItem(k), k), null)
+    for (const [width, height] of [[320,480], [360,640], [412,915], [390,844]]) {
+      await p.setViewportSize({width, height})
+      const home = await p.locator('#home').evaluate(el =>
+        [el.clientWidth, el.scrollWidth, el.scrollHeight <= el.clientHeight])
+      assert.deepEqual(home, [width,width,true])
+      if (width === 320) await snap('menu-small')
+    }
     await snap('menu')
     await tap('#menuSettings')
+    await snap('settings')
     await p.locator('#quality').selectOption('Medium')
     await tap('#graphics button')
     for (const name of ['Lance', 'Aria', 'Atlas']) {
@@ -192,6 +200,8 @@ const assert = require('node:assert/strict')
       } else await tap('#skipIntro')
       await p.waitForFunction(() => game.battle.warning)
       assert.equal(await p.evaluate(() => game.battle.action.i), 1)
+      await p.waitForFunction(() => game.battle.action?.elapsed > 0.4)
+      await snap('stage-' + stage)
       await p.waitForFunction(() => game.battle.attacks === 3)
       console.log('Special complete', stage)
     }

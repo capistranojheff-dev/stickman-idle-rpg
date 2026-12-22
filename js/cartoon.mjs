@@ -134,7 +134,7 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
   const breath = Math.sin(time * 3.7 + i) * 1.6
   const bend = win * (3 + 0.8 * Math.sin(time * 7))
   const lift = breath - Math.abs(step) * 4 + bend
-  const scale = boss ? 1.22 : i ? 0.86 : 1.04
+  const scale = boss ? 1.07 : i ? 0.86 : 1.04
   c.scale(scale, scale)
   // Articulated legs and greaves
   for (const side of [-1, 1]) {
@@ -248,16 +248,18 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
     ((m.f - 25 * m.d) * 440) / c.canvas.height -
     (boss ? 24 : i ? 12 : gear.Helmet ? 44 : 26)
   c.restore()
-  // Front shoulder, elbow and rotating weapon share a hand pivot.
+  // Rotate the king's two rigid arm segments around the shoulder and elbow.
+  const upper = 1.45 + prep * 1.03 - thrust * 0.74
+  const lower = -0.08 - prep * 1.45 - thrust * 0.48
   const blade = skill?.id === 'blade'
   const armLift = blade ? view.lift : 0
   const arm = blade ? chargeArm(armLift) : win ? victoryArm(win) : null
   const shoulder = arm?.[0] ?? -14
   const shoulderY = arm?.[1] ?? -51
-  const elbowX = arm?.[2] ?? -10
-  const elbowY = arm?.[3] ?? -34
-  const handX = arm?.[4] ?? 13 + thrust * 22 - prep * 12
-  const handY = arm?.[5] ?? -33 - prep * 25 - thrust * 6
+  const elbowX = i ? shoulder + 21 * Math.cos(upper) : arm?.[2] ?? -10
+  const elbowY = i ? shoulderY + 21 * Math.sin(upper) : arm?.[3] ?? -34
+  const handX = i ? elbowX + 26 * Math.cos(lower) : arm?.[4] ?? 13 + thrust * 22 - prep * 12
+  const handY = i ? elbowY + 26 * Math.sin(lower) : arm?.[5] ?? -33 - prep * 25 - thrust * 6
   path(
     '#21152d',
     i ? 21 : 15,
@@ -269,7 +271,7 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
     handY,
   )
   path(
-    i ? '#93b842' : '#484678',
+    i ? '#627c30' : '#484678',
     i ? 16 : 10,
     shoulder,
     shoulderY,
@@ -278,6 +280,13 @@ export function puppet(view, i, boss, time, phase, thrust, prep, skill, path) {
     handX,
     handY,
   )
+  if (i) {
+    path('#bcdb53', 6, shoulder, shoulderY - 3, elbowX, elbowY - 4, handX, handY - 4)
+    plate(c, '#644239', elbowX, elbowY, 11, 10)
+    plate(c, '#edaf51', elbowX, elbowY - 3, 8, 4)
+    plate(c, '#453854', shoulder, shoulderY, 14, 10)
+    plate(c, '#9a839b', shoulder, shoulderY - 4, 11, 4)
+  }
   c.save()
   c.translate(handX, handY)
   // Sweep out below the face and finish diagonally above the hair.
@@ -362,15 +371,26 @@ export function opponentSprite(
   bar.y = ((m.f - m.d * size * 0.65) * 440) / c.canvas.height - (boss ? 36 : 14)
   if (boss && pattern.combo) {
     c.save()
-    c.translate(-size * 0.11, -size * 0.31)
+    // Anchor the hilt to the forward fist embedded in each painted sprite.
+    const emperor = chapter.scene === 'void'
+    const gripX = size * (emperor ? 0.39 : 0.38)
+    const gripY = -size * (emperor ? 0.27 : 0.31)
+    c.translate(gripX, gripY)
     const combo = Math.max(0, (phase - 0.4) / 0.6)
     c.rotate(
-      1.16 -
-        prep * 1.3 +
+      0.45 -
+        prep * 0.55 +
         thrust * 1.07 +
         Math.sin(combo * Math.PI * 2 * (pattern.combo - 1)) * 0.8,
     )
-    sword(path, { rarity: chapter.scene === 'void' ? 'Legendary' : 'Epic' })
+    sword(path, { rarity: emperor ? 'Legendary' : 'Epic' })
+    c.restore()
+    // Restore the painted knuckles over the grip using the same transform.
+    c.save()
+    c.beginPath()
+    c.ellipse(gripX, gripY, 9, 7, 0, 0, 2 * Math.PI)
+    c.clip()
+    c.drawImage(image, -size * 0.51, -size, size, size)
     c.restore()
   }
   if (ghost || (!view.shot && thrust > 0.25)) {

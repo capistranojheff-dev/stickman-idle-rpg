@@ -20,7 +20,7 @@ export function hud(b, view, signal) {
         return {
           icon: icon + turns,
           text:
-            (i ? u.name : 'Hero') + ' · ' + name + ' ' + turns + 'T — ' + tip,
+            (i ? u.name : 'Hero') + ' · ' + name + ' ' + turns + (turns === 1 ? ' turn — ' : ' turns — ') + tip,
         }
       }),
     )
@@ -149,19 +149,20 @@ export function hud(b, view, signal) {
     update() {
       const a = b.action
       const who = a ? names[a.i] : names[b.order.next]
+      line.dataset.side = a ? names[a.i] : ''
       get('actor').textContent = b.player.result
         ? 'Battle report'
         : b.entry
           ? 'Preparing'
           : b.statusTurn
             ? 'Status damage'
-            : who + ' · ' + (a?.feedback || a?.name || 'Ready')
+            : a ? who + ' Turn' : 'Ready'
       const status = statuses()
       icons.textContent = b.player.result
         ? 'Combat log ▾'
-        : (status.length
-            ? status.map((s) => s.icon).join(' ')
-            : 'Next · ' + names[b.order.next]) + '  ▾'
+        : [a?.skip ? a.skip + ' · Skipped' : a?.feedback || a?.name,
+            ...status.map((s) => s.icon)].filter(Boolean).join(' ') ||
+          'Next · ' + names[b.order.next] + ' ▾'
       icons.title = status.map((s) => s.text).join('\n')
     },
   }

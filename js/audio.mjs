@@ -18,6 +18,9 @@ export function preferences(value) {
 }
 
 // Durations in seconds in the single, gapless effects bank.
+const actionCues = new Set([
+  'swing', 'impact', 'critical', 'spin', 'dash', 'blade', 'chant', 'orb', 'bolt', 'slam',
+])
 export const cues = {}
 let offset = 0
 for (const [name, length] of Object.entries({
@@ -293,6 +296,9 @@ export class GameAudio {
     if (type === 'round') {
       this.round()
       if (data.levelUp) this.play('level')
+    } else if (type === 'turn') {
+      for (const [name, voice] of this.voices)
+        if (actionCues.has(name)) voice.source.stop()
     } else if (type === 'cast') this.play(data.skill.id)
     else if (type === 'projectile')
       this.play(['fire', 'ice'].includes(data.kind) ? 'orb' : data.kind)
@@ -340,6 +346,8 @@ export class GameAudio {
       const phase = view.phase[i]
       if (
         view.dead < 0 &&
+        battle.action?.i === i &&
+        !battle.action.done &&
         (i ? !view.shot : !battle.casting) &&
         this.phase[i] < contact * 0.34 &&
         phase >= contact * 0.34 &&

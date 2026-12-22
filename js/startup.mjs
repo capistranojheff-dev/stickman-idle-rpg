@@ -8,7 +8,7 @@ export const english = {
   tutorial: [
     [
       'Take turns',
-      'Your hero fights automatically. Speed sets the order. Tap the turn strip for recent events and status details. Tap an enemy to inspect it.',
+      'Your hero fights automatically. Speed decides who starts. Turns alternate after that. Tap the turn strip for recent events and status details. Tap an enemy to inspect it.',
     ],
     [
       'Grow stronger',
@@ -16,7 +16,7 @@ export const english = {
     ],
     [
       'Choose your skills',
-      'Hold a skill to read its effects. Tap to queue one for your next turn, or enable Auto Skill. T counts remaining hero turns.',
+      'Hold a skill to read its effects. Tap to queue one for your next turn, or enable Auto Skill. Cooldowns count hero turns.',
     ],
     [
       'Equip your finds',
@@ -65,7 +65,15 @@ function titleHero() {
       scene.age = 1
       // A transparent layer keeps the original forest visible behind the hero.
 
-      scene.c.setTransform(3.5, 0, 0, 2.2, -110, -469)
+      const c = scene.c
+      // A shallow mossy ledge grounds the feet independently of background cropping.
+      for (const [y, color] of [[282, '#262338'], [276, '#665744'], [271, '#acbc59']]) {
+        c.fillStyle = color
+        c.beginPath()
+        c.ellipse(205, y, 137, 15, 0, 0, Math.PI * 2)
+        c.fill()
+      }
+      c.setTransform(3.26, 0, 0, 2.18, -134, -502)
       scene.fighter(0, 0, false)
     })
     .catch(() => (el('titleHero').hidden = true))
@@ -153,6 +161,7 @@ export function start(session, sound) {
       empty = rows.find((r) => r.empty)?.slot
       for (const r of rows) {
         const button = document.createElement('button')
+        if (r.name) button.className = 'occupied'
         button.disabled = creating || !r.name
         button.textContent =
           'Slot ' +
@@ -162,7 +171,7 @@ export function start(session, sound) {
             ? 'Empty'
             : r.unavailable
               ? 'Unavailable'
-              : describe(r) +
+              : r.name + '\n' + describe(r).slice(r.name.length + 3) +
                 '\nSaved ' +
                 new Date(r.time).toLocaleString('en'))
         if (!creating && r.name) button.onclick = () => play(r.slot)

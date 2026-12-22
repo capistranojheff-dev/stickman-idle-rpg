@@ -64,6 +64,10 @@ const battle = new Battle(state.player, (type, data) => {
   }
   if (type === 'strike' && data.i === 1 && !data.burn && battle.units[0].life)
     dialogue.react('hurt')
+  if (type === 'turn') {
+    dialogue.calls.length = 0
+    if (dialogue.line) dialogue.stop()
+  }
   if (type === 'cast') dialogue.skill(data.skill.id)
   if (type === 'death' && data.i === 0) dialogue.say('defeat')
   if (type === 'strike' && battle.player.level > lastLevel) sound.play('level')

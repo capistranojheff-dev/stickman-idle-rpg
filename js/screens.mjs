@@ -285,7 +285,7 @@ export function initScreens(battle, update, persist, signal) {
      <div class="loadout"><div>${names.slice(0, 3).map(slot).join('')}</div>
      <canvas width="240" height="320" aria-label="Swordsman"></canvas><div>${names.slice(3).map(slot).join('')}</div></div>
      <h2>Hero Stats</h2><table><thead><tr><th>Stat</th><th>Base</th><th>Upgrade</th><th>Gear</th><th>Rebirth</th><th>Total</th></tr></thead><tbody></tbody></table>
-     <p class="hint">Base includes levels. Normal speed and normal hit damage equal 100%.</p>`
+     <p class="hint">Base includes levels. Speed affects first turn odds only. Normal damage equals 100%.</p>`
     const portrait = new Renderer(panel.querySelector('canvas'))
     portrait.c.fillStyle = '#191d35'
     portrait.c.fillRect(0, 0, 240, 320)

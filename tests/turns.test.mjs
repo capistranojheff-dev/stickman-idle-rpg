@@ -10,11 +10,9 @@ test('ties alternate and either side can open', () => {
   assert.equal(order(1, 0.2), '01'.repeat(15))
   assert.equal(order(1, 0.8), '10'.repeat(15))
 })
-test('speed earns bounded extra actions', () => {
+test('speed only weights initiative, including at extreme ratios', () => {
   for (const f of [0.1, 0.8, 1.25, 10]) {
-    const seq = order(f, 0.1)
-    assert.doesNotMatch(seq, /000|111/)
-    assert.ok(seq.split(f < 1 ? '0' : '1').length > 16)
+    assert.equal(order(f, 0.5), (f < 1 ? '01' : '10').repeat(15))
   }
 })
 import { enemyMove, selectSkill } from '../js/turns.mjs'
@@ -125,4 +123,70 @@ test('the enemy attacks during both skipped hero opportunities; no overlapping r
     [0, null],
   ])
   assert.deepEqual(strikes, [1, 1, 'poison', 0])
+})
+
+import { turnPhase, contact } from '../js/motion.mjs'
+
+for (const speed of [1, 2]) {
+  for (const stage of [1, 2, 3, 10, 20, 30, 40, 50]) {
+    test('exclusive poses and impacts at ' + speed + '×, stage ' + stage, () => {
+      const turns = [], strikes = []
+      const b = new Battle({ ...fresh(), stage, highest: stage, auto: true, level: 6 },
+        (type, data) => {
+          if (type === 'turn') turns.push(b.action.i)
+          if (type === 'strike' && !data.burn) {
+            assert.ok(b.action.elapsed >= b.action.contact - 1e-8)
+            assert.equal(turnPhase(b.action, 1 - data.i, b.casting), 0)
+            strikes.push(b.order.count)
+          }
+        }, () => 0.95)
+      b.tick(b.intro || b.arrival)
+      for (const u of b.units) u.hp = u.life = 100000
+      b.units[1].interval = 0.01
+      for (let frame = 0; frame < 1200 && turns.length < 9; frame++) {
+        b.tick((b.casting?.id === 'blade' ? 1 : speed) / 30)
+        const a = b.action
+        if (!a) continue
+        assert.equal(turnPhase(a, 1 - a.i, b.casting), 0)
+        if (a.skip || a.elapsed >= a.home)
+          assert.equal(turnPhase(a, a.i, b.casting), 0)
+        if (!a.skip) assert.ok(a.duration - a.home >= 0.35)
+      }
+      assert.deepEqual(turns, [1,0,1,0,1,0,1,0,1])
+      assert.equal(new Set(strikes).size, strikes.length)
+      assert.ok(strikes.length >= 4)
+    })
+  }
+}
+test('old speed credits cannot repeat the last actor after reload', () => {
+  const b = new Battle(fresh(), undefined, () => 0.4)
+  b.tick(b.arrival)
+  b.tick(0.1)
+  const s = JSON.parse(JSON.stringify(b.snapshot()))
+  Object.assign(s.order, { credit: [0, 1], next: 0, streak: 1 })
+  b.restore(s)
+  b.tick(b.busy)
+  b.tick(0.01)
+  assert.equal(b.action.i, 1)
+})
+
+test('freeze spends both hero opportunities without consuming a queued skill', () => {
+  const b = new Battle({ ...fresh(), level: 6 }, undefined, () => 0.5)
+  b.tick(b.arrival)
+  b.order.next = 0
+  assert.ok(b.cast('spin'))
+  apply(b.units[0], 'freeze', 2)
+  for (let n = 0; n < 2; n++) {
+    b.tick(0.01)
+    assert.equal(b.action.skip, 'Frozen')
+    assert.equal(turnPhase(b.action, 0), 0)
+    b.tick(b.busy)
+    b.tick(0.01)
+    assert.equal(b.action.i, 1)
+    b.tick(b.busy)
+  }
+  assert.equal(apply(b.units[0], 'stun', 2), 'Immune')
+  b.tick(0.01)
+  if (b.statusTurn) b.tick(0.29)
+  assert.equal(b.casting.id, 'spin')
 })

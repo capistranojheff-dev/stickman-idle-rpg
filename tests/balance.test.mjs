@@ -63,7 +63,7 @@ test('free farming skips the boss at a chapter boundary, even with no gold', () 
   assert.equal(p.stage, 9)
   p.ranks.attack = 100
   b.reset()
-  for (let i = 0; i < 500; i++) b.tick(0.033)
+  for (let i = 0; i < 500 && !p.gold; i++) b.tick(0.033)
   assert.ok(p.gold > 0 && p.exp > 0)
   assert.equal(p.stage, 9)
   assert.ok(!p.chest)
@@ -98,16 +98,16 @@ for (const stage of [10, 20, 30, 40, 50]) {
       assert.equal(hits.length, 0)
       p.auto = false
       b.attacks = 2
-      b.tick(2.99)
+      b.tick(b.busy)
       b.order.next = 1
       b.tick(0.02)
       assert.ok(b.warning)
-      for (let i = 0; i < 90; i++) b.tick(0.01)
+      for (let i = 0; i < 91; i++) b.tick(0.01)
       assert.equal(hits.filter((x) => x.special).length, 1)
       assert.ok(!b.warning)
       assert.equal(!!hero.effects.slow, stage === 30)
       assert.equal(!!hero.effects.burn, stage === 40)
-      for (let i = 0; i < 320; i++) b.tick(0.01)
+      for (let i = 0; i < 560; i++) b.tick(0.01)
       assert.equal(hits.filter((x) => x.burn).length, stage === 40 ? 2 : 0)
       assert.ok(!hero.effects.slow)
     },

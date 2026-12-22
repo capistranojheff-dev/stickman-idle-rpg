@@ -66,8 +66,8 @@ test('speed improves initiative without shortening an active animation', () => {
   equip(p, 'wind')
   b.refreshGear()
   const hero = b.units[0]
-  assert.ok(Math.abs(hero.cooldown - 0.18) < 1e-9)
-  b.tick(0.17)
+  assert.ok(Math.abs(hero.cooldown - 0.36) < 1e-9)
+  b.tick(0.35)
   assert.equal(b.units[1].life, 62)
   b.tick(0.02)
   assert.equal(b.units[1].life, 50)
@@ -94,7 +94,7 @@ test('one critical roll per hero hit including skills, no enemy criticals', () =
     b.tick(b.arrival)
     b.units[1].life = 500
     b.cast('spin')
-    for (let i = 0; i < 22; i++) b.tick(0.1)
+    for (let i = 0; events.length < 3 && i < 60; i++) b.tick(0.1)
     assert.deepEqual(
       events.map((e) => e.damage),
       roll < 0.1 ? [52, 5, 26] : [28, 5, 14],
