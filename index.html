@@ -1,18 +1,34 @@
 <!doctype html>
 <html lang="en">
   <meta charset="utf-8" />
-  <meta name="version" content="0.5.4c.1" />
+  <meta name="version" content="0.5.4c.2" />
   <meta
     name="viewport"
     content="width=device-width,initial-scale=1,viewport-fit=cover"
   />
   <meta name="theme-color" content="#111529" />
   <title>
-    Stickman Idle RPG v0.5.4c.1 · Combat, Audio and Rebirth
+    Stickman Idle RPG v0.5.4c.2 · Combat, Audio and Rebirth
   </title>
-  <link rel="stylesheet" href="style.css?v=054c1" />
+  <link rel="stylesheet" href="style.css?v=054c2" />
   <link rel="icon" href="data:," />
-  <main>
+  <div id="home">
+    <div id="crest"><div class="jewel">◆</div><h1>Stickman</h1><strong>Idle RPG</strong></div>
+    <canvas id="titleHero" width="510" height="330" aria-label="Forest swordsman"></canvas>
+    <div class="homeActions">
+      <button id="continue" disabled>Continue<small id="lastHero"></small></button>
+      <button id="newGame" disabled>New Game</button>
+      <button id="menuSettings">Settings</button>
+      <div id="homeNote"></div>
+      <small>Version 0.5.4c.2</small>
+    </div>
+  </div>
+  <dialog id="picker" class="sheet"><h2 id="pickTitle"></h2><div id="characters"></div>
+    <form id="creator"><label>Hero name<input id="heroName" maxlength="16" required placeholder="Name your adventurer" autocomplete="off"></label><button id="createHero">Begin</button></form>
+    <p id="slotError" role="alert"></p><form method="dialog"><button>Back</button></form>
+  </dialog>
+  <dialog id="guide" class="sheet"><h2 id="lesson"></h2><p id="explain"></p><button id="advanceLesson"></button><button id="skipLesson">Skip tutorial</button></dialog>
+  <main hidden>
     <header>
       <svg class="portrait" viewBox="0 0 64 64" aria-label="Swordsman">
         <circle
@@ -47,7 +63,7 @@
         <div id="steps"></div>
       </div>
 
-      <div id="toast" role="status"></div>
+      <span id="saved"></span><div id="toast" role="status"></div>
       <div id="alert" role="status"></div>
       <button id="return" hidden></button>
       <div id="odds" hidden></div>
@@ -78,6 +94,7 @@
         </article>
       </div>
     </section>
+    <div id="controls"><button id="pauseGame" aria-label="Pause"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M3 1H7V17H3Z M11 1H15V17H11Z"/></svg></button><button id="turn" aria-label="Combat log and statuses"><span id="actor"></span><span id="conditions"></span></button><button id="map" aria-label="Chapters">Map</button><button id="tempo">1×</button></div>
     <button id="skipIntro" hidden>Skip Intro</button>
     <div id="speech" role="status" hidden></div>
     <div id="skills" role="group" aria-label="Active skills">
@@ -87,16 +104,18 @@
       <button id="auto"><strong></strong><span>Auto Skill</span></button>
     </div>
     <footer>
-      <h2>Hero Upgrades <button id="rebirthMenu" hidden>Rebirth</button></h2>
+      <h2><span>Hero Upgrades</span><button id="toggleUpgrades">Hero Upgrades ▴</button><button id="rebirthMenu" hidden>Rebirth</button></h2>
       <div id="rows"></div>
       <div id="release">
-        <span id="cycles"></span><span>Version 0.5.4c.1</span>
+        <span id="cycles"></span><span>Version 0.5.4c.2</span>
       </div>
     </footer>
     <div id="panel" hidden></div>
     <nav aria-label="Game screens"></nav>
   </main>
   <dialog id="itemDialog" aria-labelledby="itemName"></dialog>
+  <dialog class="sheet" id="details"><h2 id="detailTitle"></h2><p id="detailBody"></p><form method="dialog"><button>Close</button></form></dialog>
+  <dialog class="sheet" id="paused"><h2>Paused</h2><form method="dialog"><button>Resume</button><button type="button" id="pauseSettings">Settings</button><button type="button" id="leave">Save and Return to Main Menu</button></form><p id="pauseError"></p></dialog>
   <aside>Rotate your device to portrait to play.</aside>
   <dialog id="graphics">
     <form method="dialog">
@@ -140,12 +159,12 @@
     <h2 id="rebirthTitle">Rebirth</h2>
     <p id="bonusPreview"></p>
     <p>
-      Return to Stage 1 and Level 1. Reset gold, EXP, Attack, Max HP and Defense
+      <b>Reset</b> · Return to Stage 1 and Level 1. Reset gold, EXP, Attack, Max HP and Defense
       upgrades, skill unlocks and cooldowns, farming, stage unlocks and chapter
       clears for this run.
     </p>
     <p>
-      Keep inventory, equipped gear, lifetime achievements, permanent bonuses,
+      <b>Keep</b> · Inventory, equipped gear, lifetime achievements, permanent bonuses,
       the Rebirth unlock, permanent balances and Auto Skill settings. Clear
       Stage 50 again for the next Rebirth.
     </p>
@@ -157,38 +176,42 @@
   <script type="importmap">
     {
       "imports": {
-        "./js/workshop.mjs": "./js/workshop.mjs?v=054c1",
-        "./js/materials.mjs": "./js/materials.mjs?v=054c1",
-        "./js/material-art.mjs": "./js/material-art.mjs?v=054c1",
-        "./js/blacksmith.mjs": "./js/blacksmith.mjs?v=054c1",
-        "./js/dialogue.mjs": "./js/dialogue.mjs?v=054c1",
-        "./js/audio.mjs": "./js/audio.mjs?v=054c1",
-        "./js/motion.mjs": "./js/motion.mjs?v=054c1",
-        "./js/cartoon.mjs": "./js/cartoon.mjs?v=054c1",
-        "./js/cinematics.mjs": "./js/cinematics.mjs?v=054c1",
-        "./js/bosses.mjs": "./js/bosses.mjs?v=054c1",
-        "./js/loot.mjs": "./js/loot.mjs?v=054c1",
-        "./js/art.mjs": "./js/art.mjs?v=054c1",
-        "./js/chest.mjs": "./js/chest.mjs?v=054c1",
-        "./js/treasure.mjs": "./js/treasure.mjs?v=054c1",
-        "./js/treasure-art.mjs": "./js/treasure-art.mjs?v=054c1",
-        "./js/items.mjs": "./js/items.mjs?v=054c1",
-        "./js/equipment.mjs": "./js/equipment.mjs?v=054c1",
-        "./js/screens.mjs": "./js/screens.mjs?v=054c1",
-        "./js/combat.mjs": "./js/combat.mjs?v=054c1",
-        "./js/currency.mjs": "./js/currency.mjs?v=054c1",
-        "./js/data.mjs": "./js/data.mjs?v=054c1",
-        "./js/health.mjs": "./js/health.mjs?v=054c1",
-        "./js/landscape.mjs": "./js/landscape.mjs?v=054c1",
-        "./js/progression.mjs": "./js/progression.mjs?v=054c1",
-        "./js/rebirth.mjs": "./js/rebirth.mjs?v=054c1",
-        "./js/render.mjs": "./js/render.mjs?v=054c1",
-        "./js/save.mjs": "./js/save.mjs?v=054c1",
-        "./js/skillbar.mjs": "./js/skillbar.mjs?v=054c1",
-        "./js/skills.mjs": "./js/skills.mjs?v=054c1",
-        "./js/ui.mjs": "./js/ui.mjs?v=054c1"
+        "./js/workshop.mjs": "./js/workshop.mjs?v=054c2",
+        "./js/materials.mjs": "./js/materials.mjs?v=054c2",
+        "./js/material-art.mjs": "./js/material-art.mjs?v=054c2",
+        "./js/blacksmith.mjs": "./js/blacksmith.mjs?v=054c2",
+        "./js/dialogue.mjs": "./js/dialogue.mjs?v=054c2",
+        "./js/audio.mjs": "./js/audio.mjs?v=054c2",
+        "./js/motion.mjs": "./js/motion.mjs?v=054c2",
+        "./js/cartoon.mjs": "./js/cartoon.mjs?v=054c2",
+        "./js/cinematics.mjs": "./js/cinematics.mjs?v=054c2",
+        "./js/bosses.mjs": "./js/bosses.mjs?v=054c2",
+        "./js/loot.mjs": "./js/loot.mjs?v=054c2",
+        "./js/art.mjs": "./js/art.mjs?v=054c2",
+        "./js/chest.mjs": "./js/chest.mjs?v=054c2",
+        "./js/treasure.mjs": "./js/treasure.mjs?v=054c2",
+        "./js/treasure-art.mjs": "./js/treasure-art.mjs?v=054c2",
+        "./js/items.mjs": "./js/items.mjs?v=054c2",
+        "./js/equipment.mjs": "./js/equipment.mjs?v=054c2",
+        "./js/screens.mjs": "./js/screens.mjs?v=054c2",
+        "./js/combat.mjs": "./js/combat.mjs?v=054c2",
+        "./js/currency.mjs": "./js/currency.mjs?v=054c2",
+        "./js/data.mjs": "./js/data.mjs?v=054c2",
+        "./js/health.mjs": "./js/health.mjs?v=054c2",
+        "./js/landscape.mjs": "./js/landscape.mjs?v=054c2",
+        "./js/progression.mjs": "./js/progression.mjs?v=054c2",
+        "./js/rebirth.mjs": "./js/rebirth.mjs?v=054c2",
+        "./js/render.mjs": "./js/render.mjs?v=054c2",
+        "./js/save.mjs": "./js/save.mjs?v=054c2",
+        "./js/skillbar.mjs": "./js/skillbar.mjs?v=054c2",
+        "./js/skills.mjs": "./js/skills.mjs?v=054c2",
+        "./js/turns.mjs": "./js/turns.mjs?v=054c2",
+        "./js/status.mjs": "./js/status.mjs?v=054c2",
+        "./js/hud.mjs": "./js/hud.mjs?v=054c2",
+        "./js/startup.mjs": "./js/startup.mjs?v=054c2",
+        "./js/ui.mjs": "./js/ui.mjs?v=054c2"
       }
     }
   </script>
-  <script type="module" src="js/main.mjs?v=054c1"></script>
+  <script type="module" src="js/main.mjs?v=054c2"></script>
 </html>

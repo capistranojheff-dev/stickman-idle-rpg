@@ -33,9 +33,17 @@ const { chromium } = require('playwright')
     if (!url || !['Low', 'Medium', 'High'].includes(process.argv[2]))
       throw Error('Set URL and pass Low, Medium or High')
     await p.goto(url)
+    const menu = await p.locator('#newGame').count()
+    if (menu) {
+      await p.tap('#newGame')
+      await p.fill('#heroName', 'Benchmark')
+      await p.tap('#createHero')
+      await p.tap('#skipLesson')
+    }
     await p.evaluate(() => {
       const k = 'stickman-idle-rpg:player',
         d = JSON.parse(localStorage[k])
+      delete d.encounter
       Object.assign(d.player, {
         stage: 1,
         highest: 2,
@@ -50,6 +58,12 @@ const { chromium } = require('playwright')
     })
     await s.send('Network.setCacheDisabled', { cacheDisabled: true })
     await p.reload()
+    // Initialize the same Playwright selector helpers on both releases.
+    await p.locator('main').count()
+    if (menu) {
+      await p.tap('#continue')
+      await p.tap('#characters button:first-child')
+    }
     await p.touchscreen.tap(130, 140)
     await p.waitForTimeout(1300)
     console.log(

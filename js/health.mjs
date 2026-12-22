@@ -99,7 +99,7 @@ function paint(bar, unit, i, width, height, font) {
   c.lineJoin = 'round'
   c.lineWidth = 4
   c.strokeStyle = '#1d1935'
-  const name = i ? unit.name : 'Hero'
+  const name = unit.name || 'Hero'
   c.strokeText(name, x, y - font * 0.66, width)
   c.fillStyle = unit.boss ? '#ffe3a0' : 'white'
   c.fillText(name, x, y - font * 0.66, width)
@@ -124,7 +124,8 @@ function paint(bar, unit, i, width, height, font) {
   c.restore()
   c.font = 'bold ' + (font - 2) + 'px system-ui'
   c.fillStyle = 'white'
-  const value = amount(unit.life) + ' / ' + amount(unit.hp)
+  const value =
+    amount(Math.round(unit.life)) + ' / ' + amount(Math.round(unit.hp))
   c.lineWidth = 2
   c.strokeStyle = '#15143294'
   c.strokeText(value, x, y + height / 2, width - 10)

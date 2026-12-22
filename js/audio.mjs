@@ -135,7 +135,7 @@ export class GameAudio {
     this.mix()
   }
   unlock() {
-    if (document.hidden || this.settings.mute) return
+    if (document.hidden || this.settings.mute || this.hold) return
     this.paused = false
     if (!this.context) {
       try {

@@ -12,6 +12,7 @@ export function initSkillBar(battle, persist, signal) {
     'click',
     () => {
       p.auto = !p.auto
+      if (p.auto) battle.queued = null
       showAuto()
       persist()
     },
@@ -21,18 +22,29 @@ export function initSkillBar(battle, persist, signal) {
     const button = document.getElementById(skill.id)
     button.style.setProperty('--tint', skill.color)
     button.title =
-      skill.name + ' · ' + skill.power * 100 + '% ATK · ' + skill.cooldown + 's'
-    button.innerHTML = `<svg viewBox="0 0 34 32" aria-hidden="true"><path d="${skill.icon}"/></svg><span>${skill.name}</span><b></b><small>Lv. ${skill.level}</small>`
-    button.addEventListener('click', () => battle.cast(skill.id), { signal })
+      skill.name +
+      ' · ' +
+      skill.power * 100 +
+      '% ATK · ' +
+      skill.turns +
+      ' turns'
+    button.innerHTML = `<svg viewBox="0 0 34 32" aria-hidden="true"><path d="${skill.icon}"/></svg><span>${skill.id === 'spin' ? 'Whirlwind' : skill.name}</span><b></b><small>Lv. ${skill.level}</small>`
+    button.addEventListener(
+      'click',
+      () => {
+        if (!document.querySelector('dialog[open]')) battle.cast(skill.id)
+      },
+      { signal },
+    )
 
     return { button, skill }
   })
   return () => {
-    const blocked = !battle.active || !!battle.casting || !!battle.queued
+    const blocked = !battle.active || p.auto || !!battle.queued
     for (const item of buttons) {
       const { button, skill } = item
       const locked = p.level < skill.level
-      const seconds =
+      const turns =
         battle.queued === skill ? -1 : Math.ceil(p.cooldowns[skill.id])
       if (locked !== item.locked) {
         item.locked = locked
@@ -43,16 +55,20 @@ export function initSkillBar(battle, persist, signal) {
           button.title + (locked ? ' · Unlock at level ' + skill.level : ''),
         )
       }
-      const disabled = blocked || locked || seconds > 0
-      if (item.disabled !== disabled) button.disabled = item.disabled = disabled
-      if (item.seconds !== seconds) {
-        item.seconds = seconds
-        button.children[2].classList.toggle('queued', seconds < 0)
+      const disabled = blocked || locked || turns > 0
+      if (item.disabled !== disabled) {
+        button.disabled = false
+        button.setAttribute('aria-disabled', String(disabled))
+        item.disabled = disabled
+      }
+      if (item.turns !== turns) {
+        item.turns = turns
+        button.children[2].classList.toggle('queued', turns < 0)
         button.children[2].textContent =
-          seconds < 0 ? 'Queued' : seconds ? seconds + 's' : ''
+          turns < 0 ? 'Queued' : turns ? turns + 'T' : ''
         button.style.setProperty(
           '--left',
-          (100 * Math.max(0, seconds)) / skill.cooldown + '%',
+          (100 * Math.max(0, turns)) / skill.turns + '%',
         )
       }
     }

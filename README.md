@@ -1,9 +1,15 @@
-# Stickman Idle RPG v0.5.4c.1 · Combat, Audio and Rebirth
+# Stickman Idle RPG v0.5.4c.2 · Turn-based combat and adventure startup
 
 A portrait auto-battler built with HTML, CSS, vanilla JavaScript and Canvas 2D.
 All artwork is bundled locally. No installation, build step, account or external assets are required.
 
-[See the release checks and gameplay screenshots](docs/v054c1/README.md). Run `node tools/balance.mjs` for five deterministic campaigns.
+[See the release checks and gameplay screenshots](docs/v054c2/README.md). Run `node tools/balance.mjs` for five deterministic campaigns.
+
+## Start an adventure
+
+Choose **Continue** and tap a saved hero, or use **New Game** to name a hero in the first empty slot. Three local characters can share a browser. The title screen waits for your selection. Settings are shared. The six short lessons are optional and only appear on new characters.
+
+Tap **Ⅱ** to pause and return to the menu. Hero, Bag, dialogs and the compact upgrade drawer suspend combat too. Tap **Map** for chapter progress and the center of the turn strip for the last 18 events and status descriptions. Tap a fighter on the enemy side for its stats. Hold a skill for details.
 
 ## Audio
 
@@ -33,7 +39,7 @@ The current chapter uses shared WebP sheets and regular enemy sprites. Clearing 
 
 ## Release caching
 
-Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=054c1) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
+Use the [versioned game link](https://capistranojheff-dev.github.io/stickman-idle-rpg/?v=054c2) after deployment to request fresh HTML. The HTML import map, module entry, stylesheet, WebP and audio URLs share the same release tag. An already open tab keeps its loaded version until navigation. Refresh without clearing site data so local saves remain available.
 
 ## Run
 
@@ -51,10 +57,12 @@ Hold the phone upright. On desktop the game stays in a centered portrait panel.
 
 Each regular encounter starts with a 0.5 second guard and a 0.9 second approach before either side can attack or cast. After a win, the hero walks into the next encounter. Bosses retain their cinematic entrances and the hero raises his sword for 1.5 seconds before the treasure drops.
 
+The first actor is drawn in proportion to speed. Equal speeds then alternate. Faster fighters can earn extra actions, with at most two consecutive opportunities. Recovery and projectile travel belong to the active turn. Tap **1×** to accelerate ordinary actions. Dialogue, introductions, Divine Blade, victories and chest animations keep their original pace.
+
 The swordsman fights automatically. Spend gold on Attack, Max HP and Defense.
 Each victory awards gold and EXP. Leveling improves all three stats.
 Each fight starts at full health. Every tenth stage ends a chapter. A boss
-warns you before every third hit. At 30% HP, Enrage adds 15% attack speed and 12% post-defense damage once per fight. A direct boss hit is capped at 60% of Max HP. Spend gold during combat or after defeat.
+warns you before every third hit. At 30% HP, Enrage adds 15% attack speed and 12% post-defense damage once per fight. A direct boss hit is capped at 55% of Max HP. Spend gold during combat or after defeat.
 
 - **Chapter Cleared** and **Defeated** show active battle time and actual damage dealt and taken, excluding overkill. Chapter Cleared shows the total rewards, including any first-clear bonus.
   Choose Next Chapter after claiming the chest, or Rebirth Now at the finale.
@@ -64,7 +72,7 @@ warns you before every third hit. At 30% HP, Enrage adds 15% attack speed and 12
   to resume at the highest unlocked stage. Boss stages are skipped.
 
 Boss entrances take 2.5 seconds plus the challenge and reply. Wait for FIGHT to finish before attacking.
-The Frost Giant can slow basic attacks for two seconds and the Ash Tyrant
+The Frost Giant can slow initiative for two opportunities and the Ash Tyrant
 can inflict two burn ticks. Select Low in Graphics to reduce effects.
 The setting persists across reloads and Rebirth.
 
@@ -97,7 +105,7 @@ original stats and rarity labels. Repeat kills earn no extra first-clear bonus.
 - Rings add critical chance. Critical damage starts at 150% and necklaces add
   percentage points. Basic attacks and skills each roll once per hit.
 
-Hero and Bag pause combat and cooldowns. Sort equipment by rarity, slot, effective numeric bonus or upgrade level without changing its saved order. A dot on Battle indicates a pending result.
+Hero and Bag pause combat and cooldowns. Sort equipment by rarity, slot, effective numeric bonus or upgrade level. **Compact Bag** commits the displayed sort order and packs all gear together without changing IDs. **Auto Sort** remembers the sort for that character. Filtering only changes the view. A dot on Battle indicates a pending result.
 Quest and Shop are placeholders.
 
 ## Batch actions and crafting
@@ -133,20 +141,19 @@ One Protection Scroll converts all destruction risk to failure. One Lucky Charm 
 
 Tap a skill between the battlefield and upgrades. Unlocks follow your current
 hero level, including on older saves. Auto Skill starts off. Turn it on to
-cast the strongest ready skill first. Basic attacks continue automatically.
+prefer an efficient finishing move or save health with Shadow Dash before a boss special. Basic attacks continue automatically.
 
 | Skill | Level | Damage | Cooldown |
 | --- | --- | --- | --- |
-| Whirlwind Slash | 2 | 200% ATK | 5 seconds |
-| Shadow Dash | 4 | 300% ATK | 8 seconds |
-| Divine Blade | 6 | 600% ATK | 20 seconds |
+| Whirlwind Slash | 2 | 200% ATK | 3 turns |
+| Shadow Dash | 4 | 300% ATK | 4 turns |
+| Divine Blade | 6 | 600% ATK | 8 turns |
 
 Divine Blade charges for a downward hit at 2.3 seconds and finishes recovery at 3 seconds. Wraiths cast orbs and Sentinels fire bolts. Their projectiles travel for 0.42 seconds and expire if the shooter dies. Turn on **Vibration** in Settings for impact and rare loot feedback on supported devices.
 
-Shadow Dash avoids incoming strikes for 0.36 seconds. Watch for the boss
-warning and time the dash near impact. One tap during a basic swing queues a
-cast. Skills hit once and cannot interrupt another skill. Cooldowns count
-active combat time and carry over between fights, retries and reloads.
+With Auto Skill off, queue one ready skill for the next available hero action. Shadow Dash evades the next enemy attack. Divine Blade grants a short shield. Whirlwind Slash can break defense. Recharge counts subsequent hero opportunities, including skipped ones, and carries across stages, defeat and reload.
+
+Stun and Freeze share a two-opportunity immunity after a skip. Burn and Poison deal periodic damage. Slow reduces speed, Silence blocks skills, Defense Break weakens armor, Shield reduces incoming damage and Regeneration restores HP. Durations count the affected fighter’s opportunities. Bosses resist 45% of resistible effects, ranged units 20% and others 15%.
 
 ## Rebirth
 
@@ -162,12 +169,10 @@ base ATK and Max HP, including level and upgrade contributions. Enemies gain
 
 See [the changelog](CHANGELOG.md) for chapters and save migration details.
 
-Progress saves locally after each round and purchase, every ten seconds during
-play and when leaving. Reloading restores a pending decision or restarts the saved fight. Hidden tabs
+Progress saves locally at turn and impact checkpoints, after purchases and when leaving. Slot 1 keeps the original key. Slots 2 and 3 use suffixes `:2` and `:3`. The first load converts old seconds into a rounded-up proportion of turn cooldowns. The optional encounter record preserves HP, effects, queued actions, projectiles and initiative. Interrupted introductions replay. Pending rewards take precedence over combat. Hidden tabs
 stop combat and drawing. Returning awards 2 gold per full minute away, up to
 480 gold for four hours. Use one tab for each save. Clearing site data removes
-progress. If storage is blocked or the save version is unsupported, the game
-can run without saving.
+progress. If storage is blocked or the save version is unsupported, the affected slot is unavailable and cannot be overwritten from New Game.
 
 ## Development
 
@@ -198,7 +203,7 @@ can run without saving.
 
 - `js/data.mjs` defines stats, opponents, stage scaling, upgrades and offline rewards.
 - `js/skills.mjs` defines the skills and defaults. `js/skillbar.mjs` handles touch controls and cooldowns.
-- `js/combat.mjs` resolves timed attacks and emits events. `js/motion.mjs` shares contact timing, recovery and approach durations with the Canvas renderer. Encounter poses are transient and do not change the save format.
+- `js/combat.mjs` runs one action at a time. `js/turns.mjs` handles initiative and decisions. `js/status.mjs` handles turn effects. `js/motion.mjs` shares contact timing, recovery and approach durations with the Canvas renderer. The startup flow and tutorial live in `js/startup.mjs`.
 - `js/progression.mjs` handles purchases, leveling, rewards and stage changes.
 - `js/render.mjs` animates fighters and effects. `js/landscape.mjs` caches scenery.
   `js/cartoon.mjs` handles chapter artwork, character poses and equipment. Keep sprite source rectangles aligned with the sheets in `assets/`.
@@ -206,7 +211,7 @@ can run without saving.
 - `js/save.mjs` validates versioned localStorage data under `stickman-idle-rpg:player`.
   When changing the schema, increment the version and add a migration for the previous version.
 - `js/main.mjs` owns the single animation loop, saves and page lifecycle.
-  Low and Medium target 30 FPS. High targets 60 FPS. The canvas pixel ratio is capped at 1.15 on Low and 1.75 otherwise.
+  Low and Medium target 30 FPS. High targets 60 FPS. The canvas pixel ratio is capped at 1 on Low, 1.5 on Medium and 1.75 on High.
 
 ## Check
 
@@ -214,7 +219,7 @@ Run `node --test` with Node.js 20 or newer. No packages are needed.
 Tests cover automatic combat, defeat, progression through all five chapters,
 skills, inventory operations, critical hits, attack speed, Rebirth, save migrations and the offline cap.
 
-For browser checks, test portrait sizes starting at 320 × 568, then rotate a
+For browser checks, test portrait sizes starting at 320 × 480, then rotate a
 touch device. Check that the controls fit and no horizontal scrolling occurs.
 After two wins, buy Attack and reload. Attack should still be 15. Hide the
 tab for a full minute and confirm the welcome reward. Check the browser

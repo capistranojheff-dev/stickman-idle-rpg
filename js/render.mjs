@@ -32,7 +32,7 @@ export class Renderer {
   constructor(canvas) {
     this.tiles = new Map()
     this.canvas = canvas
-    this.c = canvas.getContext('2d', { alpha: false })
+    this.c = canvas.getContext('2d', { alpha: canvas.id === 'titleHero' })
     this.reset()
   }
   setWeapon(bag) {
@@ -173,14 +173,14 @@ export class Renderer {
     if (!burn) this.contacts |= 1 << i
     if (!i) this.heavyHit = critical
     this.hit[1 - i] = 0.28
-    const targetX = this.bars[1 - i].x || (i ? 115 : 285)
+    const targetX = i ? 100 : 300
     const x = Math.max(45, Math.min(355, targetX + (i ? 42 : -36)))
     this.effects.push({
       x,
-      y: 266,
+      y: 343,
       t: 0,
       critical,
-      damage: critical ? damage + '!' : damage,
+      damage: critical ? Math.round(damage) + '!' : String(Math.round(damage)),
       color: critical ? '#ffce39' : i ? '#ff907c' : (skill?.color ?? '#fff6bb'),
     })
     if (this.reduced) {
@@ -250,7 +250,7 @@ export class Renderer {
       if (!(this.contacts & (1 << i))) {
         this.swing[i] =
           !i && battle.casting && !battle.delay
-            ? battle.busy
+            ? Math.max(0, battle.casting.duration - battle.action.elapsed)
             : Math.max(0, this.swing[i] - dt)
       }
       this.hit[i] = Math.max(0, this.hit[i] - dt)
@@ -259,7 +259,7 @@ export class Renderer {
       this.phase[i] = attackPhase(
         skill,
         this.swing[i],
-        this.dead >= 0
+        this.dead >= 0 || battle.action?.i !== i || battle.action.done
           ? Infinity
           : units[i].cooldown - (i && this.shot ? flightTime : 0),
         wind,
