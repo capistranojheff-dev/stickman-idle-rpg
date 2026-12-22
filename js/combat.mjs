@@ -14,42 +14,115 @@ import {
   recovery,
 } from './motion.mjs'
 import { awardChest, claimChest } from './chest.mjs'
-import {initiative,takeTurn,selectSkill,enemyMove} from './turns.mjs'
-import {begin,apply} from './status.mjs'
+import { initiative, takeTurn, selectSkill, enemyMove } from './turns.mjs'
+import { begin, apply } from './status.mjs'
 import { skills } from './skills.mjs'
 import { lastStage, chapterAt } from './data.mjs'
 import { stats, opponent, advance, buy, rebirth } from './progression.mjs'
 const fighter = (attributes) => ({
   ...attributes,
-  life: attributes.hp,effects:{},guard:0,
+  life: attributes.hp,
+  effects: {},
+  guard: 0,
   cooldown: attributes.interval,
 })
 export class Battle {
   constructor(player, emit = () => {}, random = Math.random) {
     this.random = random
-    this.log=[]
-    if(!player.turnBased){
-      for(const s of skills)player.cooldowns[s.id]=Math.ceil(player.cooldowns[s.id]*s.turns/s.cooldown)
-      player.turnBased=true
+    this.log = []
+    if (!player.turnBased) {
+      for (const s of skills)
+        player.cooldowns[s.id] = Math.ceil(
+          (player.cooldowns[s.id] * s.turns) / s.cooldown,
+        )
+      player.turnBased = true
     }
     this.player = player
     this.emit = emit
     this.reset()
   }
-  snapshot(){
-   if(this.player.chest||this.player.result)return
-   const {order,action,busy,delay,warning,attacks,projectile,enraged,summary,units,dodge,arrival,walking,intro}=this
-   return {stage:this.player.stage,order,action,busy,delay,warning,attacks,projectile,enraged,summary,dodge,arrival,walking,intro,
-     casting:this.casting?.id,queued:this.queued?.id,units:units.map(({life,cooldown,healthFraction,effects,guard})=>({life,cooldown,healthFraction,effects,guard}))}
+  snapshot() {
+    if (this.player.chest || this.player.result) return
+    const {
+      order,
+      action,
+      statusTurn,
+      busy,
+      delay,
+      warning,
+      attacks,
+      projectile,
+      enraged,
+      summary,
+      units,
+      dodge,
+      arrival,
+      walking,
+      intro,
+    } = this
+    return {
+      stage: this.player.stage,
+      order,
+      action,
+      statusTurn,
+      busy,
+      delay,
+      warning,
+      attacks,
+      projectile,
+      enraged,
+      summary,
+      dodge,
+      arrival,
+      walking,
+      intro,
+      casting: this.casting?.id,
+      queued: this.queued?.id,
+      units: units.map(
+        ({ hp, life, cooldown, healthFraction, effects, guard }) => ({
+          hp,
+          life,
+          cooldown,
+          healthFraction,
+          effects,
+          guard,
+        }),
+      ),
+    }
   }
-  restore(s){
-   if(!s||this.player.result||this.player.chest||this.player.stage!==s.stage)return
-   for(const key of ['order','action','busy','delay','warning','attacks','projectile','enraged','summary','dodge','arrival','walking'])this[key]=s[key]
-   // Replay the gated conversation if interrupted, never an already landed strike.
-   this.intro=s.intro?introDuration:0
-   this.units.forEach((u,i)=>Object.assign(u,s.units[i]))
-   if(this.enraged)this.units[1].interval/=1.15
-   for(const key of ['casting','queued'])this[key]=skills.find(skill=>skill.id===s[key])??null
+  restore(s) {
+    if (
+      !s ||
+      this.player.result ||
+      this.player.chest ||
+      this.player.stage !== s.stage
+    )
+      return
+    for (const key of [
+      'order',
+      'action',
+      'statusTurn',
+      'busy',
+      'delay',
+      'warning',
+      'attacks',
+      'projectile',
+      'enraged',
+      'summary',
+      'dodge',
+      'arrival',
+      'walking',
+    ])
+      this[key] = s[key]
+    // Replay the gated conversation if interrupted, never an already landed strike.
+    this.intro = s.intro ? introDuration : 0
+    // Gear transactions commit before their UI refresh. Reconcile the saved HP
+    // denominator with today's gear before resuming an interrupted transaction.
+    this.units.forEach((u, i) => Object.assign(u, s.units[i]))
+    this.refreshGear()
+    if (this.enraged) this.units[1].interval /= 1.15
+    for (const key of ['casting', 'queued'])
+      this[key] = skills.find((skill) => skill.id === s[key]) ?? null
   }
   reset(walking = false) {
     redirectFarm(this.player)
@@ -57,15 +130,15 @@ export class Battle {
     this.enraged = false
     this.summary = { seconds: 0, dealt: 0, taken: 0 }
     this.pattern = bossPattern(this.player.stage)
-    
-    
+
     this.units = [
-      fighter({...stats(this.player),name:this.player.name||"Hero"}),
+      fighter({ ...stats(this.player), name: this.player.name || 'Hero' }),
       fighter(opponent(this.player.stage, this.player.lifetime.rebirths)),
     ]
-    this.order=initiative(this.units,this.random())
-    this.action=null
-    this.dodge=false
+    this.statusTurn = null
+    this.order = initiative(this.units, this.random())
+    this.action = null
+    this.dodge = false
     this.busy = 0
     this.casting = null
     this.queued = null
@@ -125,8 +198,8 @@ export class Battle {
   refreshGear() {
     const unit = this.units[0],
       next = stats(this.player)
-    // Retain the fraction of this attack already charged and never heal by swapping armor.
-    
+    // Preserve the remaining HP fraction without changing the action clock.
+
     if (unit.hp !== next.hp) {
       unit.healthFraction ??= unit.life / unit.hp
       const precision =
@@ -166,28 +239,41 @@ export class Battle {
   ready(skill) {
     return this.player.level >= skill.level && !this.player.cooldowns[skill.id]
   }
-  note(text){
+  note(text) {
     this.log.unshift(text)
-    if(this.log.length>18)this.log.pop()
+    if (this.log.length > 18) this.log.pop()
   }
-  cast(id){
-    const skill=skills.find(s=>s.id===id)
-    if(!skill||!this.active||this.player.auto||this.queued||!this.ready(skill))return false
-    this.queued=skill
-    this.emit('queue',{})
+  cast(id) {
+    const skill = skills.find((s) => s.id === id)
+    if (
+      !skill ||
+      !this.active ||
+      this.player.auto ||
+      this.queued ||
+      !this.ready(skill)
+    )
+      return false
+    this.queued = skill
+    this.emit('queue', {})
     return true
   }
-  hit(i,damage,special,skill,burn=false){
-    if(!this.active)return
+  hit(i, damage, special, skill, burn = false) {
+    if (!this.active) return
     const target = this.units[1 - i]
     const hero = this.units[0]
-    const critical = !burn && i === 0 && hero.crit > 0 && this.random() * 100 < hero.crit
+    const critical =
+      !burn && i === 0 && hero.crit > 0 && this.random() * 100 < hero.crit
     if (critical) damage = Math.round((damage * hero.mult) / 100)
-    if(target.effects.shield)damage*=.7
+    if (target.effects.shield) damage *= 0.7
     target.healthFraction = null
     damage = Math.round(damage * 10) / 10
-    this.note((critical?'Critical · ':'')+(burn?'Status':i?this.units[1].name:'Hero')+' −'+Math.round(damage))
-    this.summary.actions=this.order.count
+    this.note(
+      (critical ? 'Critical · ' : '') +
+        (burn ? 'Status' : i ? this.units[1].name : 'Hero') +
+        ' −' +
+        Math.round(damage),
+    )
+    this.summary.actions = this.order.count
     this.summary[i ? 'taken' : 'dealt'] += Math.min(damage, target.life)
     target.life = Math.max(0, Math.round((target.life - damage) * 10) / 10)
     if (
@@ -196,14 +282,15 @@ export class Battle {
       !this.enraged &&
       target.life <= target.hp * 0.3
     ) {
-      this.enraged = true; this.note('Enraged!')
+      this.enraged = true
+      this.note('Enraged!')
       // Speed up subsequent cycles, never shorten a warning already in progress.
       target.interval /= 1.15
     }
     if (!target.life) {
-      this.action=null
-      this.casting=null
-      this.busy=0
+      this.action = null
+      this.casting = null
+      this.busy = 0
       this.projectile = null
       this.warning = false
       if (target.boss && awardChest(this.player, this.random)) {
@@ -248,88 +335,149 @@ export class Battle {
       return
     }
     this.summary.seconds += dt
-    if(!this.action)this.startAction()
-    const a=this.action
-    if(!a)return
-    const actor=this.units[a.i]
-    a.elapsed+=dt
-    this.busy=Math.max(0,a.duration-a.elapsed)
-    actor.cooldown=Math.max(0,a.contact-a.elapsed)
-    if(!a.done){
-      if(a.shot&&!a.launched&&actor.cooldown<=flightTime){
-        this.projectile={kind:a.shot}
-        a.launched=true
-        this.emit('projectile',this.projectile)
+    if (this.statusTurn) {
+      this.statusTurn.wait -= dt
+      if (this.statusTurn.wait > 0) return
+      const { i, skip, silence } = this.statusTurn
+      this.statusTurn = null
+      this.startAction(i, skip, silence)
+      return
+    }
+    if (!this.action) this.beginTurn()
+    const a = this.action
+    if (!a) return
+    const actor = this.units[a.i]
+    a.elapsed += dt
+    this.busy = Math.max(0, a.duration - a.elapsed)
+    actor.cooldown = Math.max(0, a.contact - a.elapsed)
+    if (!a.done) {
+      if (a.shot && !a.launched && actor.cooldown <= flightTime) {
+        this.projectile = { kind: a.shot }
+        a.launched = true
+        this.emit('projectile', this.projectile)
       }
-      if(actor.cooldown<1e-8){
+      if (actor.cooldown < 1e-8) {
         this.impact(a)
-        if(!this.action)return
+        if (!this.action) return
       }
     }
-    if(this.busy<1e-8){
-      this.action=this.casting=null
-      actor.cooldown=actor.interval
-      this.emit('status',{})
+    if (this.busy < 1e-8) {
+      this.action = this.casting = null
+      actor.cooldown = actor.interval
+      this.emit('status', {})
     }
   }
-  startAction(){
-    const i=takeTurn(this.order,this.units),unit=this.units[i]
-    const {skip,silence,damage}=begin(unit)
-    if(damage)this.hit(1-i,damage,false,null,true)
-    if(!this.active)return
-    const move=enemyMove(unit,this.pattern,chapterAt(this.player.stage).scene,this.attacks)
-    const skill=!i&&!skip&&!silence?selectSkill(this):null
-    if(!i){
-      for(const s of skills)if(this.player.cooldowns[s.id])this.player.cooldowns[s.id]--
-      if(skill){
-        this.queued=null
-        this.player.cooldowns[skill.id]=skill.turns
-        this.casting=skill
+  beginTurn() {
+    const i = takeTurn(this.order, this.units),
+      unit = this.units[i]
+    const { skip, silence, damage } = begin(unit)
+    if (damage) {
+      this.hit(1 - i, damage, false, null, true)
+      if (this.active) this.statusTurn = { i, skip, silence, wait: 0.28 }
+      return
+    }
+    this.startAction(i, skip, silence)
+  }
+  startAction(i, skip, silence) {
+    const unit = this.units[i]
+    const move = enemyMove(
+      this.units[1],
+      this.pattern,
+      chapterAt(this.player.stage).scene,
+      this.attacks,
+    )
+    const skill = !i && !skip && !silence ? selectSkill(this) : null
+    if (!i) {
+      for (const s of skills)
+        if (this.player.cooldowns[s.id]) this.player.cooldowns[s.id]--
+      if (skill) {
+        this.queued = null
+        this.player.cooldowns[skill.id] = skill.turns
+        this.casting = skill
       }
     }
-    const special=!!(i&&move.special&&!skip&&!silence)
-    const shot=i&&!skip?move.shot:null
-    const wind=i?(unit.boss?this.pattern.wind:.24):.16
-    const landing=skill?(skill.impact??skill.duration*contact):Math.max(special?.92:.38,wind+(shot?flightTime:0))
-    const name=skip||skill?.name||(i&&!silence?move.name:'Strike')
-    this.action={i,elapsed:0,contact:landing,duration:skip?.48:Math.max(skill?.duration||0,landing+Math.max(.34,recovery[i])),special,shot,name,effect:special?move.effect:null,done:!!skip,skip}
-    this.busy=this.action.duration
-    unit.cooldown=skip?unit.interval:landing
-    this.warning=special
-    this.note((i?unit.name:'Hero')+' · '+name)
-    if(skill)this.emit('cast',{skill})
-    if(shot==='orb')this.emit('projectile',{kind:'chant'})
-    this.emit('turn',{})
+    const special = !!(i && move.special && !skip && !silence)
+    const shot = i && !skip ? move.shot : null
+    const wind = i ? (unit.boss ? this.pattern.wind : 0.24) : 0.16
+    const landing = skill
+      ? (skill.impact ?? skill.duration * contact)
+      : Math.max(special ? 0.92 : 0.38, wind + (shot ? flightTime : 0))
+    const name = skip || skill?.name || (i && !silence ? move.name : 'Strike')
+    this.action = {
+      i,
+      elapsed: 0,
+      contact: landing,
+      duration: skip
+        ? 0.48
+        : Math.max(skill?.duration || 0, landing + Math.max(0.34, recovery[i])),
+      special,
+      shot,
+      name,
+      effect: special ? move.effect : null,
+      done: !!skip,
+      skip,
+    }
+    this.busy = this.action.duration
+    unit.cooldown = skip ? unit.interval : landing
+    this.warning = special
+    this.note((i ? unit.name : 'Hero') + ' · ' + name)
+    if (skill) this.emit('cast', { skill })
+    if (shot === 'orb') this.emit('projectile', { kind: 'chant' })
+    this.emit('turn', {})
   }
-  impact(a){
-    const {i,special,effect}=a,actor=this.units[i],target=this.units[1-i]
-    a.done=true
-    this.warning=false
-    this.projectile=null
-    if(i)this.attacks++
-    if(i&&this.dodge){
-      this.dodge=false
-      this.note('Dodge · '+a.name)
-      this.emit('evade',{i,special})
+  impact(a) {
+    const { i, special, effect } = a,
+      actor = this.units[i],
+      target = this.units[1 - i]
+    a.done = true
+    this.warning = false
+    this.projectile = null
+    if (i) this.attacks++
+    if (i && this.dodge) {
+      this.dodge = false
+      this.note('Dodge · ' + a.name)
+      this.emit('evade', { i, special })
       return
     }
-    if(i&&this.random()<.025){
-      this.note('Miss · '+a.name)
-      this.emit('evade',{i,special})
+    if (i && this.random() < 0.025) {
+      this.note('Miss · ' + a.name)
+      this.emit('evade', { i, special })
       return
     }
-    const defense=target.defense*(target.effects.break?.75:1)
-    let damage=i?Math.max(1,Math.round(actor.attack*(special?(actor.boss?1.45:1.15):1))-defense):actor.attack*(this.casting?.power||1)
-    if(actor.boss)damage=Math.min(Math.floor(target.hp*.55),damage*(this.enraged?1.12:1))
-    if(this.casting?.invulnerable)this.dodge=true
-    if(effect&&this.random()<.55){
-      const duration=['stun','freeze','silence'].includes(effect)?1:2
-      this.note(apply(target,effect,duration,Math.max(1,Math.round(damage*.1)),this.random()))
+    const defense = target.defense * (target.effects.break ? 0.75 : 1)
+    let damage = i
+      ? Math.max(
+          1,
+          Math.round(
+            actor.attack * (special ? (actor.boss ? 1.45 : 1.15) : 1),
+          ) - defense,
+        )
+      : actor.attack * (this.casting?.power || 1)
+    if (actor.boss)
+      damage = Math.min(
+        Math.floor(target.hp * 0.55),
+        damage * (this.enraged ? 1.12 : 1),
+      )
+    if (this.casting?.invulnerable) this.dodge = true
+    if (effect && this.random() < 0.55) {
+      const duration = ['stun', 'freeze', 'silence'].includes(effect) ? 1 : 2
+      const outcome = apply(
+        target,
+        effect,
+        duration,
+        Math.max(1, Math.round(damage * 0.1)),
+        this.random(),
+      )
+      this.note(outcome)
+      if (['Immune', 'Resisted'].includes(outcome)) a.feedback = outcome
     }
-    if(special&&actor.boss&&this.pattern.slow)apply(target,'slow',2)
-    if(this.casting?.id==='spin'&&this.random()<.25)this.note(apply(target,'break',2,0,this.random()))
-    if(this.casting?.id==='blade')apply(actor,'shield',1)
-    if(special&&actor.name==='Wraith')apply(actor,'regen',2,Math.ceil(actor.hp*.02))
-    this.hit(i,damage,special,this.casting)
+    if (special && actor.boss && this.pattern.slow)
+      apply(target, 'slow', 2, 0, this.random())
+    if (this.casting?.id === 'spin' && this.random() < 0.25)
+      this.note(apply(target, 'break', 2, 0, this.random()))
+    if (this.casting?.id === 'blade') apply(actor, 'shield', 1)
+    if (special && actor.name === 'Wraith')
+      apply(actor, 'regen', 2, Math.ceil(actor.hp * 0.02))
+    this.hit(i, damage, special, this.casting)
   }
 }

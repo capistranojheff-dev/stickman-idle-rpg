@@ -1,5 +1,5 @@
-import {start,displaySettings,tutorial} from './startup.mjs'
-import {hud} from './hud.mjs'
+import { start, displaySettings, tutorial } from './startup.mjs'
+import { hud } from './hud.mjs'
 import { difficultyPreview } from './rebirth.mjs'
 import { Dialogue } from './dialogue.mjs'
 import { GameAudio } from './audio.mjs'
@@ -20,12 +20,12 @@ const controller = new AbortController()
 const { signal } = controller
 const sound = new GameAudio(signal)
 const session = {}
-const preferences=displaySettings()
-const state=await start(session,sound)
-Object.assign(state.player,preferences())
-let dirty=false
-const saved=document.getElementById('saved')
-let best=state.player.lifetime.bestCleared
+const preferences = displaySettings()
+const state = await start(session, sound)
+Object.assign(state.player, preferences())
+let dirty = false
+const saved = document.getElementById('saved')
+let best = state.player.lifetime.bestCleared
 let lastLevel = state.player.level
 let pausedAt = null
 let messageTime = 0,
@@ -41,18 +41,21 @@ function message(text) {
 }
 function persist() {
   if (state.readOnly || !save(battle.player, Date.now(), session)) {
-    dirty=false;sinceSave=0;saved.textContent='Save failed';message('Saving unavailable')
+    dirty = false
+    sinceSave = 0
+    saved.textContent = 'Save failed'
+    message('Saving unavailable')
     return false
   }
-  dirty=false
+  dirty = false
   sinceSave = 0
-  saved.textContent='✓ Saved'
+  saved.textContent = '✓ Saved'
   return true
 }
 const battle = new Battle(state.player, (type, data) => {
   sound.event(type, data)
   if (type === 'projectile') return
-  if(['turn','queue','strike','evade'].includes(type))dirty=true
+  if (['turn', 'queue', 'strike', 'evade'].includes(type)) dirty = true
   if (type === 'round') {
     if (!sound.context) sound.prime(battle)
     dialogue.reset(
@@ -75,7 +78,8 @@ const battle = new Battle(state.player, (type, data) => {
     drop.sync()
     screens.round()
   }
-  if(type==='turn'||type==='evade'||type==='strike')controls.feedback(type,data)
+  if (type === 'turn' || type === 'evade' || type === 'strike')
+    controls.feedback(type, data)
   if (type === 'round') {
     const r = data.reward
     toast.textContent = ''
@@ -83,19 +87,20 @@ const battle = new Battle(state.player, (type, data) => {
       const prefix = data.levelUp ? 'Level up!  ' : ''
       message(prefix + '+' + r.gold + ' Gold   +' + r.exp + ' EXP')
     }
-    if(battle.player.lifetime.bestCleared>best){
-      best=battle.player.lifetime.bestCleared
-      if(best%5===0&&!battle.player.chest)message('New best · Stage '+best+' cleared')
+    if (battle.player.lifetime.bestCleared > best) {
+      best = battle.player.lifetime.bestCleared
+      if (best % 5 === 0 && !battle.player.chest)
+        message('New best · Stage ' + best + ' cleared')
     }
     persist()
   }
   if (type !== 'death') update()
 })
-sound.battle=battle
-session.battle=battle
+sound.battle = battle
+session.battle = battle
 battle.restore(state.encounter)
-if(battle.casting)view.skill=battle.casting
-if(battle.delay)view.event('death',{i:battle.units[0].life?1:0})
+if (battle.casting) view.skill = battle.casting
+if (battle.delay) view.event('death', { i: battle.units[0].life ? 1 : 0 })
 const dialogue = new Dialogue(sound, battle, signal)
 sound.onSwing = () => dialogue.react('attack')
 sound.onVictory = () => dialogue.victory()
@@ -146,7 +151,8 @@ for (const action of ['next', 'farm', 'retry', 'return']) {
     .addEventListener('click', () => battle.choose(action), { signal })
 }
 function update() {
-  updateUI();controls.update()
+  updateUI()
+  controls.update()
 
   const p = battle.player
   if (!p.classic && p.result?.kind === 'clear' && p.stage < lastStage) {
@@ -158,27 +164,42 @@ function update() {
 }
 const screens = initScreens(battle, update, persist, signal)
 const drop = treasure(battle, view, persist, screens, signal, sound)
-const controls=hud(battle,view,signal)
-const upgradesTitle=document.querySelector('footer h2')
-const toggleUpgrades=document.getElementById('toggleUpgrades')
-function expand(open){
- upgradesTitle.parentNode.classList.toggle('expanded',open)
- toggleUpgrades.textContent=open?'Close upgrades ▾':'Hero Upgrades ▴'
- toggleUpgrades.setAttribute('aria-expanded',String(open))
+const controls = hud(battle, view, signal)
+const upgradesTitle = document.querySelector('footer h2')
+const toggleUpgrades = document.getElementById('toggleUpgrades')
+function expand(open) {
+  upgradesTitle.parentNode.classList.toggle('expanded', open)
+  toggleUpgrades.textContent = open ? 'Close upgrades ▾' : 'Hero Upgrades ▴'
+  toggleUpgrades.setAttribute('aria-expanded', String(open))
 }
-toggleUpgrades.onclick=()=>expand(!upgradesTitle.parentNode.classList.contains('expanded'))
-document.getElementById('upgrade').addEventListener('click',()=>{if(innerHeight<=610)expand(true)},{signal})
-document.querySelector('nav').addEventListener('click',()=>expand(false),{signal})
+toggleUpgrades.onclick = () =>
+  expand(!upgradesTitle.parentNode.classList.contains('expanded'))
+document.getElementById('upgrade').addEventListener(
+  'click',
+  () => {
+    if (innerHeight <= 610) expand(true)
+  },
+  { signal },
+)
+document
+  .querySelector('nav')
+  .addEventListener('click', () => expand(false), { signal })
 
-const paused=document.getElementById('paused')
-document.getElementById('pauseGame').onclick=()=>paused.showModal()
-document.getElementById('pauseSettings').onclick=()=>graphics.showModal()
-document.getElementById('leave').onclick=()=>{
- if(!persist()){document.getElementById('pauseError').textContent='Save failed. Your adventure remains open.';return}
- active=false
- cancelAnimationFrame(frame)
- controller.abort()
- location.reload()
+const paused = document.getElementById('paused'),
+  detailsDialog = document.getElementById('details'),
+  guide = document.getElementById('guide')
+document.getElementById('pauseGame').onclick = () => paused.showModal()
+document.getElementById('pauseSettings').onclick = () => graphics.showModal()
+document.getElementById('leave').onclick = () => {
+  if (!persist()) {
+    document.getElementById('pauseError').textContent =
+      'Save failed. Your adventure remains open.'
+    return
+  }
+  active = false
+  cancelAnimationFrame(frame)
+  controller.abort()
+  location.reload()
 }
 const confirmation = document.getElementById('confirmRebirth')
 for (const id of ['rebirth', 'rebirthMenu']) {
@@ -187,7 +208,17 @@ for (const id of ['rebirth', 'rebirthMenu']) {
     () => {
       document.getElementById('bonusPreview').innerHTML = difficultyPreview(
         player.lifetime.rebirths,
-      ).split('\n').map((row,i)=>'<span class="'+(i===2||i===3?'loss':'gain')+'">'+row+'</span>').join('')
+      )
+        .split('\n')
+        .map(
+          (row, i) =>
+            '<span class="' +
+            (i === 2 || i === 3 ? 'loss' : 'gain') +
+            '">' +
+            row +
+            '</span>',
+        )
+        .join('')
       confirmation.returnValue = 'cancel'
       confirmation.showModal()
     },
@@ -209,9 +240,21 @@ function loop(now) {
   nextDraw = Math.max(now + budget * 0.25, nextDraw + budget)
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
-  if (screens.managing || upgradesTitle.parentNode.classList.contains('expanded') || confirmation.open || graphics.open || paused.open || document.getElementById('details').open || document.getElementById('guide').open)
-    return sound.score(battle)
-  const step=battle.active && battle.casting?.id!=='blade'?dt*controls.speed:dt
+  const hold =
+    screens.managing ||
+    upgradesTitle.parentNode.classList.contains('expanded') ||
+    confirmation.open ||
+    paused.open ||
+    detailsDialog.open ||
+    guide.open
+  if (sound.hold !== hold) {
+    sound.hold = hold
+    if (hold) sound.pause()
+    else sound.unlock()
+  }
+  if (hold || graphics.open) return
+  const step =
+    battle.active && battle.casting?.id !== 'blade' ? dt * controls.speed : dt
   elapsed += step
   sinceSave += dt
   if (messageTime > 0 && (messageTime -= dt) <= 0) toast.textContent = ''
@@ -223,8 +266,8 @@ function loop(now) {
     drop.draw(dt)
   }
   sound.frame(battle, view, elapsed)
-  if(dirty||sinceSave>=10)persist()
-  if(sinceSave>.7&&saved.textContent==='✓ Saved')saved.textContent=''
+  if (dirty || sinceSave >= 10) persist()
+  if (sinceSave > 0.7 && saved.textContent === '✓ Saved') saved.textContent = ''
 }
 function pause() {
   if (!active) return
@@ -257,7 +300,8 @@ function resume() {
 window.addEventListener(
   'resize',
   () => {
-    if(innerHeight>610)expand(false);if (active) view.resize(battle)
+    if (innerHeight > 610) expand(false)
+    if (active) view.resize(battle)
   },
   { signal },
 )
@@ -275,5 +319,5 @@ window.addEventListener(
   },
   { signal },
 )
-tutorial(player,persist)
+tutorial(player, persist)
 resume()

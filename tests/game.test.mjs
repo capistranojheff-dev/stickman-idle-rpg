@@ -24,7 +24,8 @@ function fight(b) {
 test('automatic combat, mutual damage, rewards and fresh opponents', () => {
   const p = fresh(),
     b = new Battle(p)
-  const remaining=fight(b);assert.ok(remaining>0&&remaining<120)
+  const remaining = fight(b)
+  assert.ok(remaining > 0 && remaining < 120)
   assert.equal(p.stage, 2)
   assert.equal(p.gold, 10)
   assert.equal(p.exp, 9)
@@ -150,9 +151,10 @@ test('intro holds attacks and special is telegraphed', () => {
     if (type === 'turn' && b.warning) events.push(time)
     if (data.special) events.push(time)
   })
-  b.random=()=>.5;b.tick(1)
+  b.random = () => 0.5
+  b.tick(1)
   assert.equal(b.units[0].cooldown, 0.88)
-  for (; time < 10 && events.length<2; time += 0.033) b.tick(0.033)
+  for (; time < 10 && events.length < 2; time += 0.033) b.tick(0.033)
   assert.equal(events.length, 2)
   assert.ok(events[1] - events[0] > 0.85)
 })

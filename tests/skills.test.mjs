@@ -11,7 +11,9 @@ function setup(level = 6, stage = 49) {
   const b = new Battle(player, (event, hit) => {
     if (event === 'strike') hits.push(hit)
   })
-  b.order.next=0;b.random=()=>.5; if (b.arrival) b.tick(b.arrival)
+  b.order.next = 0
+  b.random = () => 0.5
+  if (b.arrival) b.tick(b.arrival)
   return { b, player, hits }
 }
 function run(b, seconds) {
@@ -35,7 +37,8 @@ for (const [id, level, power, cd] of [
         }
         const [hero, enemy] = b.units
         assert.ok(b.cast(id))
-        b.tick(0);assert.equal(player.cooldowns[id], cd)
+        b.tick(0)
+        assert.equal(player.cooldowns[id], cd)
         assert.equal(enemy.life, enemy.hp)
         run(b, id === 'blade' ? 2.3 : 0.3)
         assert.equal(enemy.life, enemy.hp - hero.attack * power)
@@ -47,27 +50,29 @@ for (const [id, level, power, cd] of [
       }
     },
   )
-  test(id + ' cooldown expires after exactly ' + cd + ' eligible turns',()=>{
- const {b,player}=setup()
- for(const u of b.units)u.hp=u.life=1e5
- b.cast(id);b.tick(0)
- for(let left=cd;left;left--){
- assert.equal(player.cooldowns[id],left)
- assert.ok(!b.cast(id))
- b.tick(b.busy)
- if(b.order.next===1)b.tick(2)
- b.tick(0)
- }
- assert.ok(b.cast(id))
- })
+  test(id + ' cooldown expires after exactly ' + cd + ' eligible turns', () => {
+    const { b, player } = setup()
+    for (const u of b.units) u.hp = u.life = 1e5
+    b.cast(id)
+    b.tick(0)
+    for (let left = cd; left; left--) {
+      assert.equal(player.cooldowns[id], left)
+      assert.ok(!b.cast(id))
+      b.tick(b.busy)
+      if (b.order.next === 1) b.tick(2)
+      b.tick(0)
+      if (b.statusTurn) b.tick(0.29)
+    }
+    assert.ok(b.cast(id))
+  })
 }
-test('dash dodges the next enemy action only',()=>{
- const {b}=setup()
- b.cast('dash')
- run(b,1.4)
- assert.equal(b.summary.taken,0)
- run(b,2)
- assert.ok(b.summary.taken>0)
+test('dash dodges the next enemy action only', () => {
+  const { b } = setup()
+  b.cast('dash')
+  run(b, 1.4)
+  assert.equal(b.summary.taken, 0)
+  run(b, 2)
+  assert.ok(b.summary.taken > 0)
 })
 test('manual tap queues once behind a basic swing', () => {
   const { b, hits } = setup()
@@ -75,14 +80,14 @@ test('manual tap queues once behind a basic swing', () => {
   assert.ok(b.cast('spin'))
   assert.equal(b.cast('dash'), false)
   assert.equal(hits.length, 1)
-  run(b,.9)
+  run(b, 0.9)
   assert.equal(hits.length, 3)
   assert.equal(hits[2].skill.id, 'spin')
 })
 test('automatic priority, mutual exclusion and basic attacks', () => {
   const { b, player, hits } = setup()
   player.auto = true
-  run(b,7.3)
+  run(b, 7.3)
   const hero = hits.filter((h) => h.i === 0)
   assert.deepEqual(
     hero.slice(0, 3).map((h) => h.skill.id),
@@ -119,7 +124,8 @@ test('defeat, retry and reload preserve cooldowns and auto setting', () => {
   b.units[0].life = 1
   b.tick(3)
   b.tick(0.01)
-  b.tick(.4);b.tick(1.1)
+  b.tick(0.4)
+  b.tick(1.1)
   assert.equal(player.result.kind, 'defeat')
   const left = player.cooldowns.blade
   b.tick(99)

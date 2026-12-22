@@ -58,13 +58,15 @@ export function sortedCells(cells, mode) {
     .sort((a, b) => a.key - b.key)
     .map((x) => x.item)
 }
-export function bagView(cells,mode,rarity='',slot=''){
- const rows=sortedCells(cells,mode)
- return rarity||slot?rows.filter(item=>{
- if(!item)return false
- const d=gearStats(item)
- return (!slot||d.slot===slot)&&(!rarity||rarity===d.rarity)
- }):rows.filter(Boolean).concat(rows.filter(x=>!x))
+export function bagView(cells, mode, rarity = '', slot = '') {
+  const rows = sortedCells(cells, mode)
+  return rarity || slot
+    ? rows.filter((item) => {
+        if (!item) return false
+        const d = gearStats(item)
+        return (!slot || d.slot === slot) && (!rarity || rarity === d.rarity)
+      })
+    : rows.filter(Boolean).concat(rows.filter((x) => !x))
 }
 export function initScreens(battle, update, persist, signal) {
   const p = battle.player,
@@ -72,7 +74,9 @@ export function initScreens(battle, update, persist, signal) {
     panel = document.getElementById('panel'),
     dialog = document.getElementById('itemDialog')
   let tab = 'Battle',
-    sort = p.sortMode||'bag',rarity='',slotFilter='',
+    sort = p.sortMode || 'bag',
+    rarity = '',
+    slotFilter = '',
     materialsOpen = false,
     options = {},
     selected = null,
@@ -93,7 +97,7 @@ export function initScreens(battle, update, persist, signal) {
   function cell(item) {
     if (!item) return '<div class="cell vacant"></div>'
     const d = gearStats(item)
-    return `<button class="cell" data-id="${item.id}" style="--rarity:${color(d)}" aria-label="${d.name}, ${d.rarity}${item.worn ? ', equipped' : ''}">${icon(d)}<span>${value(d)}</span>${item.enhancement?'<em>+'+item.enhancement+'</em>':''}${item.locked ? '<i class="padlock" aria-label="Locked"></i>' : ''}${item.worn ? '<b>✓</b>' : ''}</button>`
+    return `<button class="cell" data-id="${item.id}" style="--rarity:${color(d)}" aria-label="${d.name}, ${d.rarity}${item.worn ? ', equipped' : ''}">${icon(d)}<span>${value(d)}</span>${item.enhancement ? '<em>+' + item.enhancement + '</em>' : ''}${item.locked ? '<i class="padlock" aria-label="Locked"></i>' : ''}${item.worn ? '<b>✓</b>' : ''}</button>`
   }
   function resetBatch(mode = null) {
     batch = mode
@@ -228,8 +232,22 @@ export function initScreens(battle, update, persist, signal) {
       stats: 'Effective stat',
       level: 'Upgrade level',
     }
-    const cells=bagView(p.bag.cells,sort,rarity,slotFilter)
- const filter=(id,label,values,v)=>'<select aria-label="'+label+'" id="'+id+'"><option value="">'+label+'</option>'+values.map(k=>'<option '+(k===v?'selected':'')+'>'+k+'</option>').join('')+'</select>'
+    const cells = bagView(p.bag.cells, sort, rarity, slotFilter)
+    const filter = (id, label, values, v) =>
+      '<select aria-label="' +
+      label +
+      '" id="' +
+      id +
+      '"><option value="">' +
+      label +
+      '</option>' +
+      values
+        .map(
+          (k) =>
+            '<option ' + (k === v ? 'selected' : '') + '>' + k + '</option>',
+        )
+        .join('') +
+      '</select>'
     panel.innerHTML =
       tabs +
       `<label class="sort">Sort by<select id="gearSort">${Object.entries(
@@ -239,11 +257,9 @@ export function initScreens(battle, update, persist, signal) {
           ([k, v]) =>
             `<option value="${k}" ${k === sort ? 'selected' : ''}>${v}</option>`,
         )
-        .join(
-          '',
-        )}</select></label>
- <div class="gearTools">${filter('rarity','All rarities',Object.keys(tier),rarity)}${filter('slotFilter','All types',Object.keys(slots),slotFilter)}
- <button data-layout="compact">Compact Bag</button><button data-layout="auto" aria-pressed="${!!p.sortMode}">Auto Sort · ${p.sortMode?'On':'Off'}</button></div>
+        .join('')}</select></label>
+ <div class="gearTools">${filter('rarity', 'All rarities', Object.keys(tier), rarity)}${filter('slotFilter', 'All types', Object.keys(slots), slotFilter)}
+ <button data-layout="compact">Compact Bag</button><button data-layout="auto" aria-pressed="${!!p.sortMode}">Auto Sort · ${p.sortMode ? 'On' : 'Off'}</button></div>
  <h2>Bag · ${used} / ${capacity}</h2>${batchBar()}
      <div class="cells">${cells.map(cell).join('')}</div>`
     if (batch) totals()
@@ -302,7 +318,9 @@ export function initScreens(battle, update, persist, signal) {
     for (const button of nav.children)
       button.setAttribute('aria-pressed', String(button.dataset.tab === name))
     panel.hidden = name === 'Battle'
-    for (const el of document.querySelectorAll('main>section,#skills,footer,#controls'))
+    for (const el of document.querySelectorAll(
+      'main>section,#skills,footer,#controls',
+    ))
       el.inert = !panel.hidden
     panel.scrollTop = 0
     if (name === 'Hero') renderHero()
@@ -329,7 +347,8 @@ export function initScreens(battle, update, persist, signal) {
       stat = slots[d.slot]
     const diff =
       Math.round(10 * (d.value - (other ? gearStats(other).value : 0))) / 10
-    if(item.worn)return `<div class="single">${card(item,'CURRENTLY EQUIPPED')}</div><p class="compare">Already Equipped</p>`
+    if (item.worn)
+      return `<div class="single">${card(item, 'CURRENTLY EQUIPPED')}</div><p class="compare">Already Equipped</p>`
     return `<div class="pair">${card(item, 'SELECTED ITEM')}${card(other, 'CURRENTLY EQUIPPED')}</div>
       <p class="compare ${diff > 0 ? 'gain' : diff < 0 ? 'loss' : ''}">${stat.label} ${diff > 0 ? '+' : ''}${diff}${suffix(stat.key)}${item.worn ? ' · Already Equipped' : !diff ? ' · Unchanged' : ''}</p>`
   }
@@ -463,18 +482,18 @@ export function initScreens(battle, update, persist, signal) {
   function select(e) {
     const button = e.target.closest('button')
     if (!button) return
-    if(button.dataset.layout){
- if(button.dataset.layout==='compact'){
- p.bag.cells=bagView(p.bag.cells,sort)
- rarity=slotFilter=''
- }else{
- p.sortMode=p.sortMode?null:(sort==='bag'?'rarity':sort)
- sort=p.sortMode||'bag'
- }
- persist()
- return renderBag()
- }
- if (button.hasAttribute('data-open')) {
+    if (button.dataset.layout) {
+      if (button.dataset.layout === 'compact') {
+        p.bag.cells = bagView(p.bag.cells, sort)
+        rarity = slotFilter = ''
+      } else {
+        p.sortMode = p.sortMode ? null : sort === 'bag' ? 'rarity' : sort
+        sort = p.sortMode || 'bag'
+      }
+      persist()
+      return renderBag()
+    }
+    if (button.hasAttribute('data-open')) {
       selected = null
       return crafting()
     }
@@ -487,7 +506,7 @@ export function initScreens(battle, update, persist, signal) {
     if (batch && button.dataset.filter) {
       if (button.dataset.filter === 'clear') picked.clear()
       else
-        for (const i of bagView(p.bag.cells,sort,rarity,slotFilter))
+        for (const i of bagView(p.bag.cells, sort, rarity, slotFilter))
           if (autoPick(i, button.dataset.filter)) picked.add(i)
       return totals()
     }
@@ -508,14 +527,18 @@ export function initScreens(battle, update, persist, signal) {
   panel.addEventListener(
     'change',
     (e) => {
-      if(e.target.id==='rarity'||e.target.id==='slotFilter'){
- if(e.target.id==='rarity')rarity=e.target.value
- else slotFilter=e.target.value
- picked.clear()
- return renderBag()
- }
- if (e.target.id === 'gearSort') {
-        sort = e.target.value;if(p.sortMode){p.sortMode=sort;persist()}
+      if (e.target.id === 'rarity' || e.target.id === 'slotFilter') {
+        if (e.target.id === 'rarity') rarity = e.target.value
+        else slotFilter = e.target.value
+        picked.clear()
+        return renderBag()
+      }
+      if (e.target.id === 'gearSort') {
+        sort = e.target.value
+        if (p.sortMode) {
+          p.sortMode = sort
+          persist()
+        }
         renderBag()
       }
     },
@@ -591,7 +614,7 @@ export function initScreens(battle, update, persist, signal) {
   return {
     show,
     get managing() {
-      return tab === 'Hero' || tab === 'Bag' || dialog.open
+      return tab !== 'Battle' || dialog.open
     },
     round() {
       refreshOffer()

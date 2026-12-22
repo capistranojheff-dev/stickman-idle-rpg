@@ -28,11 +28,12 @@ test('ready and approach block manual and auto attacks on spawn and on subsequen
     assert.equal(p.cooldowns.blade, 0)
     assert.equal(b.units[0].cooldown, b.units[0].interval)
   }
-  b.order.next=0;b.tick(0.02)
+  b.order.next = 0
+  b.tick(0.02)
   b.tick(0)
   const skill = b.casting
   assert.equal(skill.id, 'dash')
-  b.tick(skill.duration*contact - 0.001)
+  b.tick(skill.duration * contact - 0.001)
   assert.equal(hits.length, 0)
   b.tick(0.002)
   assert.equal(hits.length, 1)
@@ -63,11 +64,14 @@ test('independent strikes land once each and pause after defeat', () => {
     if (event === 'strike') events.push(data.i)
   })
   b.tick(b.arrival)
-  b.order.next=0;b.random=()=>.5;b.tick(.37)
+  b.order.next = 0
+  b.random = () => 0.5
+  b.tick(0.37)
   assert.deepEqual(events, [])
   b.tick(0.02)
   assert.deepEqual(events, [0])
-  b.tick(.35);b.tick(0.6)
+  b.tick(0.35)
+  b.tick(0.6)
   assert.deepEqual(events, [0, 1])
 })
 
@@ -96,8 +100,9 @@ test('retry and chapter changes restart the entire entry before auto skill', () 
     assert.equal(b.casting, null)
     b.tick(0.02)
     assert.equal(b.entry, null)
-    b.order.next=0;b.tick(0.01)
-    assert.equal(b.casting.id,"blade")
+    b.order.next = 0
+    b.tick(0.01)
+    assert.equal(b.casting.id, 'blade')
   }
 })
 

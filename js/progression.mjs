@@ -13,7 +13,7 @@ import {
   boss,
 } from './data.mjs'
 const campaign = () => ({
-  turnBased:true,
+  turnBased: true,
   ...skillState(),
   stage: 1,
   highest: 1,

@@ -61,12 +61,13 @@ test('speed improves initiative without shortening an active animation', () => {
   const p = fresh(),
     b = new Battle(p)
   b.tick(b.arrival)
-  b.order.next=0;b.tick(.2)
+  b.order.next = 0
+  b.tick(0.2)
   equip(p, 'wind')
   b.refreshGear()
   const hero = b.units[0]
-  assert.ok(Math.abs(hero.cooldown - .18) < 1e-9)
-  b.tick(.17)
+  assert.ok(Math.abs(hero.cooldown - 0.18) < 1e-9)
+  b.tick(0.17)
   assert.equal(b.units[1].life, 62)
   b.tick(0.02)
   assert.equal(b.units[1].life, 50)
@@ -96,7 +97,7 @@ test('one critical roll per hero hit including skills, no enemy criticals', () =
     for (let i = 0; i < 22; i++) b.tick(0.1)
     assert.deepEqual(
       events.map((e) => e.damage),
-      roll < 0.1 ? [52, 5,26] : [28,5,14],
+      roll < 0.1 ? [52, 5, 26] : [28, 5, 14],
     )
     assert.equal(rolls, 6) // initiative, break and resistance, two critical checks and enemy accuracy
   }

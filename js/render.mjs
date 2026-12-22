@@ -32,7 +32,7 @@ export class Renderer {
   constructor(canvas) {
     this.tiles = new Map()
     this.canvas = canvas
-    this.c = canvas.getContext('2d', { alpha: canvas.id==='titleHero' })
+    this.c = canvas.getContext('2d', { alpha: canvas.id === 'titleHero' })
     this.reset()
   }
   setWeapon(bag) {
@@ -250,7 +250,7 @@ export class Renderer {
       if (!(this.contacts & (1 << i))) {
         this.swing[i] =
           !i && battle.casting && !battle.delay
-            ? Math.max(0,battle.casting.duration-battle.action.elapsed)
+            ? Math.max(0, battle.casting.duration - battle.action.elapsed)
             : Math.max(0, this.swing[i] - dt)
       }
       this.hit[i] = Math.max(0, this.hit[i] - dt)

@@ -54,7 +54,8 @@ test('all challenges and the reply hold combat through FIGHT even before audio u
     assert.ok(
       battle.units.every((u) => u.life === u.hp && u.cooldown === u.interval),
     )
-    battle.order.next=0;tick()
+    battle.order.next = 0
+    tick()
     assert.equal(battle.casting.id, 'blade')
   }
 })

@@ -90,13 +90,16 @@ for (const stage of [10, 20, 30, 40, 50]) {
       assert.equal(hero.life, hero.hp)
       assert.equal(boss.life, boss.hp)
       assert.equal(hits.length, 0)
-      b.order.next=0;b.random=()=>.4;b.tick(0.02)
+      b.order.next = 0
+      b.random = () => 0.4
+      b.tick(0.02)
       b.tick(0.02)
       assert.equal(b.casting.id, 'blade')
       assert.equal(hits.length, 0)
       p.auto = false
       b.attacks = 2
-      b.tick(2.99);b.order.next=1
+      b.tick(2.99)
+      b.order.next = 1
       b.tick(0.02)
       assert.ok(b.warning)
       for (let i = 0; i < 90; i++) b.tick(0.01)

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.4c.2 — Turn-based combat, mobile UI and adventure startup
+
+- Resolve one action at a time with speed-based initiative, turn cooldowns, queued skills, enemy specials and nine status effects. Keep full-length introductions and Divine Blade.
+- Add the turn strip, recent events, inspection, chapter progress, speed selection and pause controls. Increase the final boss health multiplier from 1.30 to 1.45 while retaining linear Rebirth scaling.
+- Add three named local saves, shared settings, a title menu, optional tutorial and encounter recovery. Existing characters remain in Slot 1.
+- Expand portrait controls, equipment filters, compact and automatic sorting, and the Rebirth comparison.
+
 ## 0.5.4c.1 — Combat, Audio and Rebirth
 
 - Restore audio on load when allowed, with first-touch recovery. Refresh five challenges, extend Divine Blade and rotate victory calls.

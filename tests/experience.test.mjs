@@ -12,7 +12,8 @@ function encounter(stage) {
     (name, data) => events.push({ name, ...data }),
   )
   b.tick(b.arrival)
-  b.order.next=stage===49?0:1;b.random=()=>.5
+  b.order.next = stage === 49 ? 0 : 1
+  b.random = () => 0.5
   return { b, events, hero: b.units[0], enemy: b.units[1] }
 }
 for (const [stage, kind] of [
@@ -21,7 +22,7 @@ for (const [stage, kind] of [
 ]) {
   test(kind + ' travels before dealing damage and never lands twice', () => {
     const { b, events, hero, enemy } = encounter(stage)
-    b.tick(.241)
+    b.tick(0.241)
     assert.equal(b.projectile.kind, kind)
     assert.deepEqual(
       events.filter((e) => e.name === 'projectile').map((e) => e.kind),
@@ -38,9 +39,9 @@ for (const [stage, kind] of [
   test(kind + ' cancels on shooter death and respects dash at arrival', () => {
     for (const dash of [true, false]) {
       const { b, hero, enemy } = encounter(stage)
-      b.tick(.46)
+      b.tick(0.46)
       assert.ok(b.projectile)
-      if (dash) b.dodge=true
+      if (dash) b.dodge = true
       else b.hit(0, enemy.hp)
       b.tick(0.21)
       assert.equal(b.projectile, null)
@@ -50,7 +51,8 @@ for (const [stage, kind] of [
 }
 test('Divine Blade contact, recovery and fixed joint lengths', () => {
   const { b, enemy } = encounter(49)
-  b.cast('blade');b.tick(0)
+  b.cast('blade')
+  b.tick(0)
   const s = b.casting
   assert.equal(s.duration, 3)
   b.tick(2.299)

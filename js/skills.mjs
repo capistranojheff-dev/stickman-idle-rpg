@@ -40,7 +40,6 @@ export const skills = [
     icon: 'M17 0L21 8L19 21H15L13 8Z M3 14L14 20H20L31 14L25 23H19V29L17 32L15 29V23H9Z M4 3L6 7L10 8L6 9L4 13L3 9L0 8L3 7Z',
   },
 ]
-export const autoPriority = [...skills].reverse()
 export const skillState = () => ({
   auto: false,
   cooldowns: Object.fromEntries(skills.map((s) => [s.id, 0])),

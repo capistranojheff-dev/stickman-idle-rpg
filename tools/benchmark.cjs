@@ -33,10 +33,10 @@ const { chromium } = require('playwright')
     if (!url || !['Low', 'Medium', 'High'].includes(process.argv[2]))
       throw Error('Set URL and pass Low, Medium or High')
     await p.goto(url)
-    const menu=await p.locator('#newGame').count()
-    if(menu){
+    const menu = await p.locator('#newGame').count()
+    if (menu) {
       await p.tap('#newGame')
-      await p.fill('#heroName','Benchmark')
+      await p.fill('#heroName', 'Benchmark')
       await p.tap('#createHero')
       await p.tap('#skipLesson')
     }
@@ -58,7 +58,9 @@ const { chromium } = require('playwright')
     })
     await s.send('Network.setCacheDisabled', { cacheDisabled: true })
     await p.reload()
-    if(menu){
+    // Initialize the same Playwright selector helpers on both releases.
+    await p.locator('main').count()
+    if (menu) {
       await p.tap('#continue')
       await p.tap('#characters button:first-child')
     }
@@ -95,7 +97,7 @@ const { chromium } = require('playwright')
       }
     } else await p.waitForTimeout(12000)
     console.log(
-    await p.evaluate(() => {
+      await p.evaluate(() => {
         let f = battleFrames,
           a = f
             .slice(1)

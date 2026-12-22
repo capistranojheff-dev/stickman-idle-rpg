@@ -11,7 +11,8 @@ export function initSkillBar(battle, persist, signal) {
   auto.addEventListener(
     'click',
     () => {
-      p.auto = !p.auto;if(p.auto)battle.queued=null
+      p.auto = !p.auto
+      if (p.auto) battle.queued = null
       showAuto()
       persist()
     },
@@ -21,9 +22,20 @@ export function initSkillBar(battle, persist, signal) {
     const button = document.getElementById(skill.id)
     button.style.setProperty('--tint', skill.color)
     button.title =
-      skill.name + ' · ' + skill.power * 100 + '% ATK · ' + skill.turns + ' turns'
-    button.innerHTML = `<svg viewBox="0 0 34 32" aria-hidden="true"><path d="${skill.icon}"/></svg><span>${skill.id==="spin"?"Whirlwind":skill.name}</span><b></b><small>Lv. ${skill.level}</small>`
-    button.addEventListener('click', ()=>{if(!document.querySelector('dialog[open]'))battle.cast(skill.id)}, { signal })
+      skill.name +
+      ' · ' +
+      skill.power * 100 +
+      '% ATK · ' +
+      skill.turns +
+      ' turns'
+    button.innerHTML = `<svg viewBox="0 0 34 32" aria-hidden="true"><path d="${skill.icon}"/></svg><span>${skill.id === 'spin' ? 'Whirlwind' : skill.name}</span><b></b><small>Lv. ${skill.level}</small>`
+    button.addEventListener(
+      'click',
+      () => {
+        if (!document.querySelector('dialog[open]')) battle.cast(skill.id)
+      },
+      { signal },
+    )
 
     return { button, skill }
   })
@@ -44,7 +56,11 @@ export function initSkillBar(battle, persist, signal) {
         )
       }
       const disabled = blocked || locked || turns > 0
-      if (item.disabled !== disabled) {button.disabled=false;button.setAttribute('aria-disabled',String(disabled));item.disabled=disabled}
+      if (item.disabled !== disabled) {
+        button.disabled = false
+        button.setAttribute('aria-disabled', String(disabled))
+        item.disabled = disabled
+      }
       if (item.turns !== turns) {
         item.turns = turns
         button.children[2].classList.toggle('queued', turns < 0)

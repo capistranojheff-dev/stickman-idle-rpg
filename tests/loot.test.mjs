@@ -96,7 +96,8 @@ test('boss death blocks all attacks and movement until claim, replays cannot ear
   const b = new Battle(p)
   for (let i = 0; i < 3; i++) {
     b.tick(2.5)
-    b.order.next=0;b.units[1].life = 1
+    b.order.next = 0
+    b.units[1].life = 1
     b.tick(1)
     if (i) {
       b.tick(b.delay)
