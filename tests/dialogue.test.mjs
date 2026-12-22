@@ -203,3 +203,12 @@ test('three consecutive casts serialize their compressed takes without a cooldow
   ])
   assert.equal(dialogue.line, null)
 })
+
+test('victory takes rotate and fit the existing celebration window', (t) => {
+  const { dialogue } = setup(t, 1)
+  for (const id of ['victory', 'victory2', 'victory3', 'victory']) {
+    dialogue.victory()
+    assert.equal(dialogue.line, heroLines[id])
+    assert.ok(dialogue.line.duration < victoryEnd - defeatTime)
+  }
+})

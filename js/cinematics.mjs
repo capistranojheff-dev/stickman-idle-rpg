@@ -1,16 +1,7 @@
 import { introDuration } from './bosses.mjs'
 const tau = Math.PI * 2
 // Local coordinates are rooted at the boss's feet, facing left.
-export function cinematic(
-  c,
-  scene,
-  pattern,
-  intro,
-  fall,
-  impact,
-  warning,
-  reduced,
-) {
+export function cinematic(c, scene, pattern, intro, fall, impact, reduced) {
   const arrival = Math.max(0, (intro - 0.75) / (introDuration - 0.75))
   const t = 1 - arrival
   const color = pattern.color
@@ -53,7 +44,6 @@ export function cinematic(
         ring(0, y, 65 * power, scene === 'void' ? 25 : 90, j * 0.15 + t * 0.5)
     }
   }
-  if (warning && !reduced) ring(192, 0, 54, 10)
   if (impact > 0) {
     const a = 1 - impact
     c.globalAlpha = impact
@@ -105,4 +95,74 @@ export function cinematic(
     if (scene === 'fire') c.translate(0, -80 * fall)
     if (scene === 'void') c.scale(1 - fall, 1 - fall)
   }
+}
+
+// World-space cues follow the same normalized attack clock as the weapon.
+export function bossMotion(v, x, phase, prep, time) {
+  const {
+    c,
+    pattern: { color },
+    chapter: { scene },
+    impact,
+  } = v
+  const target = v.bars[0].x || 104
+  c.save()
+  function ring(px, y, w, h, tint) {
+    c.strokeStyle = tint
+    c.lineWidth = 3
+    c.beginPath()
+    c.ellipse(px, y, w, h, 0, 0, 7)
+    c.stroke()
+  }
+  if (v.enraged) {
+    c.globalAlpha = 0.5 + 0.15 * Math.sin(time * 7)
+    ring(x, 290, 52, 73, '#ff492d')
+    if (!v.reduced) ring(x, 351, 58, 9, '#ffaf36')
+    c.globalAlpha = 1
+  }
+  if (v.warning) ring(target, 351, 44 + 4 * Math.sin(time * 16), 7, color)
+  if (scene === 'void' && phase > 0) {
+    c.globalAlpha = Math.min(1, prep + impact)
+    for (const px of [296, 174]) {
+      c.fillStyle = '#231143ce'
+      ring(px, 291, 31, 70, color)
+      c.fill()
+      ring(px, 291, 24, 62, '#8333be')
+    }
+  }
+  if (scene === 'castle' && v.warning && phase > 0) {
+    const u = Math.min(1, phase / 0.4)
+    ring(296 + (target - 296) * u, 298, 9 + 6 * u, 14 + 34 * u, color)
+  }
+  if (impact && v.specialImpact) {
+    c.globalAlpha = impact
+    const spread = 1 - impact
+    if (scene === 'ice' || scene === 'fire') {
+      for (let j = -2; j <= 2; j++) {
+        const px = target + j * 21
+        c.fillStyle = color
+        c.beginPath()
+        c.moveTo(px - 10, 353)
+        c.lineTo(
+          px + j * 8,
+          353 - (100 - 16 * Math.abs(j)) * Math.sin(spread * Math.PI),
+        )
+        c.lineTo(px + 10, 353)
+        c.fill()
+      }
+    } else if (scene === 'void') {
+      c.strokeStyle = color
+      c.lineWidth = impact * 14
+      c.beginPath()
+      c.moveTo(target + 70, 214)
+      c.lineTo(target - 43, 349)
+      c.stroke()
+    } else ring(target, 350, 18 + spread * 108, 5 + spread * 15, color)
+  }
+  c.restore()
+  return scene === 'forest'
+    ? -prep * (v.warning ? 66 : 44)
+    : v.warning
+      ? -prep * 24
+      : 0
 }

@@ -52,8 +52,8 @@ test('Divine Blade contact, recovery and fixed joint lengths', () => {
   const { b, enemy } = encounter(49)
   b.cast('blade')
   const s = b.casting
-  assert.equal(s.duration, 2.5)
-  b.tick(1.799)
+  assert.equal(s.duration, 3)
+  b.tick(2.299)
   assert.equal(enemy.life, enemy.hp)
   b.tick(0.001)
   assert.ok(enemy.life < enemy.hp)

@@ -136,6 +136,7 @@ export class GameAudio {
   }
   unlock() {
     if (document.hidden || this.settings.mute) return
+    this.paused = false
     if (!this.context) {
       try {
         this.context = new AudioContext({ latencyHint: 'interactive' })
@@ -150,7 +151,11 @@ export class GameAudio {
       this.mix()
     }
     if (this.failed) this.select(null)
-    if (this.context.state !== 'running') this.context.resume().catch(() => {})
+    if (this.context.state !== 'running') {
+      // A policy-blocked resume can stay pending until user activation.
+      // Retry on gestures without constructing a second mixer.
+      this.resume()
+    }
     if (this.battle) this.score(this.battle)
     if (
       !this.bank &&
@@ -168,7 +173,7 @@ export class GameAudio {
         })
     }
   }
-  // Prime compressed bytes only. No playback context exists before activation.
+  // Start fetching the current scene before requesting autoplay.
   prime(battle) {
     this.battle = battle
     const previous = this.warm
@@ -209,10 +214,18 @@ export class GameAudio {
     return this.context.decodeAudioData(bytes)
   }
   pause() {
-    this.context?.suspend().catch(() => {})
+    this.paused = true
+    // A fast app switch may restore visibility before suspend resolves.
+    this.context
+      ?.suspend()
+      .then(() => {
+        if (!this.paused && !this.settings.mute) this.resume()
+      })
+      .catch(() => {})
   }
   resume() {
-    if (this.context && !document.hidden) this.context.resume().catch(() => {})
+    if (this.context && this.context.state !== 'running' && !document.hidden)
+      this.context.resume().catch(() => {})
   }
   select(track) {
     if (this.track === track) return
@@ -281,7 +294,8 @@ export class GameAudio {
       this.round()
       if (data.levelUp) this.play('level')
     } else if (type === 'cast') this.play(data.skill.id)
-    else if (type === 'projectile') this.play(data.kind)
+    else if (type === 'projectile')
+      this.play(['fire', 'ice'].includes(data.kind) ? 'orb' : data.kind)
     else if (type === 'strike' && !data.burn) {
       const blade = data.skill?.id === 'blade'
       if (blade) this.play('slam')
@@ -326,7 +340,7 @@ export class GameAudio {
       const phase = view.phase[i]
       if (
         view.dead < 0 &&
-        (i ? !battle.units?.[1]?.shot : !battle.casting) &&
+        (i ? !view.shot : !battle.casting) &&
         this.phase[i] < contact * 0.34 &&
         phase >= contact * 0.34 &&
         phase <= contact

@@ -31,12 +31,40 @@ const suffix = (key) => (['speed', 'crit', 'mult'].includes(key) ? '%' : '')
 const value = (d) => '+' + d.value + suffix(slots[d.slot].key)
 const format = (n) => (Math.abs(n) < 100000 ? n : n.toExponential(1))
 
+const tier = {
+  Common: 0,
+  Normal: 0,
+  Uncommon: 1,
+  Rare: 2,
+  Epic: 3,
+  Legendary: 4,
+  Mythic: 5,
+  Mythical: 5,
+}
+export function sortedCells(cells, mode) {
+  if (mode === 'bag') return cells
+  const keys = {
+    rarity: (d) => -tier[d.rarity],
+    type: (d) => Object.keys(slots).indexOf(d.slot),
+    stats: (d) => -d.value,
+    level: (_, i) => -(i.enhancement ?? 0),
+  }
+  const key = keys[mode]
+  return cells
+    .map((item) => ({
+      item,
+      key: item ? key(gearStats(item), item) : Infinity,
+    }))
+    .sort((a, b) => a.key - b.key)
+    .map((x) => x.item)
+}
 export function initScreens(battle, update, persist, signal) {
   const p = battle.player,
     nav = document.querySelector('nav'),
     panel = document.getElementById('panel'),
     dialog = document.getElementById('itemDialog')
   let tab = 'Battle',
+    sort = 'bag',
     materialsOpen = false,
     options = {},
     selected = null,
@@ -185,10 +213,27 @@ export function initScreens(battle, update, persist, signal) {
         '<p class="hint">Each eligible boss grants 1 scroll, 1 charm and 4 stones. Materials carry over through Rebirth.</p>'
       return
     }
+    const choices = {
+      bag: 'Bag order',
+      rarity: 'Rarity',
+      type: 'Equipment type',
+      stats: 'Effective stat',
+      level: 'Upgrade level',
+    }
+    const cells = sortedCells(p.bag.cells, sort)
     panel.innerHTML =
       tabs +
-      `<h2>Bag · ${used} / ${capacity}</h2>${batchBar()}
-     <div class="cells">${p.bag.cells.map(cell).join('')}</div>`
+      `<label class="sort">Sort by<select id="gearSort">${Object.entries(
+        choices,
+      )
+        .map(
+          ([k, v]) =>
+            `<option value="${k}" ${k === sort ? 'selected' : ''}>${v}</option>`,
+        )
+        .join(
+          '',
+        )}</select></label><h2>Bag · ${used} / ${capacity}</h2>${batchBar()}
+     <div class="cells">${cells.map(cell).join('')}</div>`
     if (batch) totals()
   }
   function drawStats() {
@@ -273,7 +318,7 @@ export function initScreens(battle, update, persist, signal) {
     const diff =
       Math.round(10 * (d.value - (other ? gearStats(other).value : 0))) / 10
     return `<div class="pair">${card(item, 'SELECTED ITEM')}${card(other, 'CURRENTLY EQUIPPED')}</div>
-      <p class="compare ${diff > 0 ? 'gain' : diff < 0 ? 'loss' : ''}">${stat.label} ${diff > 0 ? '+' : ''}${diff}${suffix(stat.key)}${!diff ? ' · Unchanged' : ''}</p>`
+      <p class="compare ${diff > 0 ? 'gain' : diff < 0 ? 'loss' : ''}">${stat.label} ${diff > 0 ? '+' : ''}${diff}${suffix(stat.key)}${item.worn ? ' · Already Equipped' : !diff ? ' · Unchanged' : ''}</p>`
   }
   function inspect(id) {
     const item = p.bag.cells.find((i) => i?.id === id)
@@ -315,6 +360,13 @@ export function initScreens(battle, update, persist, signal) {
         !p.materials[k] ||
         !quote(offerItem)[k === 'scroll' ? 'destroyed' : 'failed']
     }
+    const missing = []
+    if (q.cost > p.gold) missing.push(q.cost - p.gold + ' more gold')
+    if (q.stone > p.materials.stone)
+      missing.push(q.stone - p.materials.stone + ' more enhancement stone(s)')
+    dialog.querySelector('[data-short]').textContent = missing.length
+      ? 'Need ' + missing.join(' and ')
+      : ''
     dialog.querySelector('[data-action="forge"]').disabled = !affordable(p, q)
   }
   function smith(message = '') {
@@ -337,7 +389,7 @@ export function initScreens(battle, update, persist, signal) {
     <div class="mods">${mod('scroll')}${mod('charm')}
     <div>${art.stone}<span>Enhancement Stone<small>${q.stone} required · <b data-count="stone"></b> owned</small></span></div></div>
     <div>Cost <strong>${q.cost} Gold</strong> · Owned <b data-count="gold"></b></div>
-    <small>Each attempt spends the cost and selected materials.</small>`
+    <strong class="loss" data-short></strong><small>Each attempt spends the cost and selected materials.</small>`
         : '<b>Maximum upgrade reached</b>'
     }
     <div class="choices"><button class="muted" data-action="inspect">Back</button>${q ? `<button data-action="forge">Upgrade +${q.target}</button>` : ''}</div></div>`
@@ -429,6 +481,16 @@ export function initScreens(battle, update, persist, signal) {
     if (button?.dataset.tab) show(button.dataset.tab)
     if (button?.dataset.id) inspect(Number(button.dataset.id))
   }
+  panel.addEventListener(
+    'change',
+    (e) => {
+      if (e.target.id === 'gearSort') {
+        sort = e.target.value
+        renderBag()
+      }
+    },
+    { signal },
+  )
   nav.addEventListener('click', select, { signal })
   panel.addEventListener('click', select, { signal })
   dialog.addEventListener(
@@ -498,6 +560,9 @@ export function initScreens(battle, update, persist, signal) {
   )
   return {
     show,
+    get managing() {
+      return tab === 'Hero' || tab === 'Bag' || dialog.open
+    },
     round() {
       refreshOffer()
       if (p.chest && dialog.open && dialog.querySelector('[data-recipe]'))

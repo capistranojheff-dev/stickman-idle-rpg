@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.4c.1 — Combat, Audio and Rebirth
+
+- Restore audio on load when allowed, with first-touch recovery. Refresh five challenges, extend Divine Blade and rotate victory calls.
+- Add boss-specific attacks, warning markers, optional impact shake and Enrage at 30% HP. Shadow Dash can evade special attacks.
+- Increase Void Emperor base health by 30%. Preview linear enemy and reward modifiers before Rebirth. Show active time and damage totals after defeat or boss loot.
+- Pause combat in Hero and Bag. Sort gear without moving saved slots, enlarge controls and show equipped status and upgrade shortages. No save migration required.
+
 ## 0.5.4c — Batch Selling, Dismantling and Crafting
 
 - Review single or batch sales and dismantling. Keep equipped and locked gear safe and require extra confirmation for upgraded, Legendary and Mythic gear.

@@ -1,3 +1,4 @@
+import { difficultyPreview } from './rebirth.mjs'
 import { Dialogue } from './dialogue.mjs'
 import { GameAudio } from './audio.mjs'
 import { chapterAt, lastStage } from './data.mjs'
@@ -77,7 +78,7 @@ const battle = new Battle(state.player, (type, data) => {
 })
 const dialogue = new Dialogue(sound, battle, signal)
 sound.onSwing = () => dialogue.react('attack')
-sound.onVictory = () => dialogue.say('victory')
+sound.onVictory = () => dialogue.victory()
 const effects = document.getElementById('effects')
 const graphics = document.getElementById('graphics')
 const quality = document.getElementById('quality')
@@ -88,6 +89,8 @@ quality.value = player.reduced
   : player.graphics === 'High'
     ? 'High'
     : 'Medium'
+const shake = document.getElementById('shake')
+shake.checked = player.shake !== false
 classic.checked = !!player.classic
 function labelGraphics() {
   effects.title = 'Audio and graphics · ' + quality.value
@@ -99,6 +102,7 @@ graphics.addEventListener(
   () => {
     player.graphics = quality.value
     player.reduced = quality.value === 'Low'
+    player.shake = shake.checked
     player.classic = classic.checked
     labelGraphics()
     persist()
@@ -138,11 +142,9 @@ for (const id of ['rebirth', 'rebirthMenu']) {
   document.getElementById(id).addEventListener(
     'click',
     () => {
-      const count = BigInt(battle.player.lifetime.rebirths)
-      const before = count * 10n
-      const after = before + 10n
-      document.getElementById('bonusPreview').textContent =
-        `Rebirth ${count + 1n} · Permanent bonuses\nATK +${before}% → +${after}%\nMax HP +${before}% → +${after}%\nEnemies gain 6% base ATK and HP per cycle.`
+      document.getElementById('bonusPreview').textContent = difficultyPreview(
+        player.lifetime.rebirths,
+      )
       confirmation.returnValue = 'cancel'
       confirmation.showModal()
     },
@@ -161,13 +163,14 @@ function loop(now) {
   frame = requestAnimationFrame(loop)
   if (now + 1 < nextDraw) return
   const budget = 1000 / (player.graphics === 'High' ? 60 : 30)
-  nextDraw = Math.max(now + budget * 0.5, nextDraw + budget)
+  nextDraw = Math.max(now + budget * 0.25, nextDraw + budget)
   const dt = Math.min(0.1, (now - last) / 1000)
   last = now
+  if (screens.managing || confirmation.open || graphics.open)
+    return sound.score(battle)
   elapsed += dt
   sinceSave += dt
   if (messageTime > 0 && (messageTime -= dt) <= 0) toast.textContent = ''
-  if (confirmation.open || graphics.open) return sound.score(battle)
   if (!view.ready(battle, now)) return
   if (!dialogue.tick(dt)) battle.tick(dt)
   updateSkills()
@@ -190,7 +193,8 @@ function resume() {
   if (active || document.hidden) return
   active = true
   if (!sound.context) sound.prime(battle)
-  sound.resume()
+  sound.unlock()
+  dialogue.prepare()
   let gold = state.gold
   if (pausedAt !== null) {
     gold = earnings(pausedAt, Date.now())

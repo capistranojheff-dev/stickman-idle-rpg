@@ -33,3 +33,17 @@ export function unlockExpansion(p, limit = lastStage) {
   if (cleared(p) >= p.highest && p.highest < limit)
     p.highest = Math.min(limit, cleared(p) + 1)
 }
+
+export const difficulty = { hp: 25, attack: 15, gold: 15, exp: 10 }
+export function difficultyPreview(rebirths) {
+  const count = BigInt(rebirths)
+  const change = (n) => `+${count * BigInt(n)}% → +${(count + 1n) * BigInt(n)}%`
+  return [
+    `Cycle ${count} → ${count + 1n}`,
+    'Hero ATK & Max HP ' + change(10),
+    'Enemy HP ' + change(difficulty.hp),
+    'Enemy ATK ' + change(difficulty.attack),
+    'Gold ' + change(difficulty.gold),
+    'EXP ' + change(difficulty.exp),
+  ].join('\n')
+}

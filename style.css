@@ -20,8 +20,8 @@ main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --nav: calc(clamp(54px, 7.6dvh, 68px) + var(--safe-bottom));
-  --orb: clamp(64px, 18vw, 72px);
+  --nav: calc(clamp(58px, 8dvh, 74px) + var(--safe-bottom));
+  --orb: clamp(66px, 19vw, 78px);
   position: relative;
   grid-template-rows:
     8.5% minmax(0, 1fr) calc(var(--orb) + 24px) max(180px, 33%)
@@ -817,7 +817,7 @@ nav .waiting:after {
 }
 .loadout {
   display: grid;
-  grid-template-columns: 1fr 0.92fr 1fr;
+  grid-template-columns: minmax(0, 1fr) 1.22fr minmax(0, 1fr);
   gap: 2cqw;
   align-items: center;
 }
@@ -842,12 +842,12 @@ nav .waiting:after {
 .worn span {
   display: block;
   color: #fff;
-  font-size: clamp(10px, 3cqw, 16px);
+  font-size: clamp(12px, 3.4cqw, 17px);
 }
 .worn small {
   display: block;
   color: var(--rarity);
-  font-size: clamp(10px, 2.7cqw, 15px);
+  font-size: clamp(11px, 3cqw, 16px);
   overflow-wrap: anywhere;
 }
 .loadout canvas {
@@ -858,7 +858,7 @@ nav .waiting:after {
 #panel table {
   width: 100%;
   border-collapse: collapse;
-  font-size: clamp(10px, 2.8cqw, 16px);
+  font-size: clamp(11px, 3.2cqw, 17px);
   background: #171b32;
   border-radius: 2cqw;
   overflow: hidden;
@@ -1097,7 +1097,7 @@ td:last-child {
   color: var(--glow);
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  font-size: clamp(10px, 3cqw, 16px);
+  font-size: clamp(12px, 3.4cqw, 17px);
 }
 #treasure h1 {
   color: #fff;
@@ -1218,7 +1218,7 @@ header {
   width: min(14cqw, 7.6cqh);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #502644 url('assets/actors.webp?v=054c') 0 0/300% 300%;
+  background: #502644 url('assets/actors.webp?v=054c1') 0 0/300% 300%;
   box-shadow:
     0 0 0 2px #ffda75,
     0 2px 5px black;
@@ -1407,14 +1407,14 @@ nav svg {
   display: none;
 }
 .cartoon svg[data-slot] {
-  background: url(assets/gear.webp?v=054c) var(--pos) / 300% 300% no-repeat;
+  background: url(assets/gear.webp?v=054c1) var(--pos) / 300% 300% no-repeat;
   filter: var(--finish) !important;
 }
 .cartoon nav button:nth-child(-n + 3):before {
   content: '';
   width: 62%;
   aspect-ratio: 1;
-  background: url(assets/gear.webp?v=054c) var(--pos) / 300% 300% no-repeat;
+  background: url(assets/gear.webp?v=054c1) var(--pos) / 300% 300% no-repeat;
 }
 .cartoon nav button:nth-child(-n + 3):before {
   width: clamp(22px, 3.5dvh, 29px);
@@ -1718,7 +1718,7 @@ main:has(#skipIntro:not([hidden]) + #speech:not([hidden])) #alert {
 }
 .plate,
 .piece .empty {
-  width: min(27vw, 126px);
+  width: min(31vw, 148px);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -1808,7 +1808,7 @@ main:has(#skipIntro:not([hidden]) + #speech:not([hidden])) #alert {
   line-height: 1.45;
 }
 .smith-head .plate {
-  width: min(25vw, 120px);
+  width: min(30vw, 140px);
 }
 .forge [role='status']:empty {
   display: none;
@@ -2043,4 +2043,39 @@ main:has(#skipIntro:not([hidden]) + #speech:not([hidden])) #alert {
 }
 #panel .batch button {
   font-size: clamp(14px, 3.7vw, 16px);
+}
+.sort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #ffe39f;
+  margin-top: 10px;
+}
+.sort select {
+  font: inherit;
+  color: white;
+  border: 1px solid #90734a;
+  background: #192242;
+  border-radius: 9px;
+  padding: 0 10px;
+  height: 46px;
+  max-width: 68%;
+}
+#itemDialog button {
+  min-height: 50px;
+}
+#panel .worn span,
+#panel th {
+  overflow-wrap: anywhere;
+}
+#summary {
+  font-size: clamp(13px, 3.6vw, 18px);
+  color: #c4e4ff;
+}
+.compact #summary {
+  display: none;
+}
+#result article {
+  max-height: 100%;
+  overflow: auto;
 }

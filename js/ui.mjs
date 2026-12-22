@@ -66,23 +66,32 @@ export function initUI(battle, onBuy, signal) {
     write(get('chapter'), chapter.name)
     write(
       get('alert'),
-      battle.intro
-        ? battle.intro > 0.55
-          ? 'Boss Approaching'
-          : 'FIGHT'
-        : battle.warning
-          ? '⚠ ' + battle.pattern.move + ' incoming'
-          : battle.slow
-            ? 'Slowed'
-            : battle.burn
-              ? 'Burning'
-              : '',
+      !battle.intro && !battle.active
+        ? ''
+        : battle.intro
+          ? battle.intro > 0.55
+            ? 'Boss Approaching'
+            : 'FIGHT'
+          : battle.warning
+            ? (battle.enraged ? 'ENRAGED · ' : '⚠ ') + battle.pattern.move
+            : battle.enraged && battle.active
+              ? 'ENRAGED · ATK ↑ Speed ↑'
+              : battle.slow
+                ? 'Slowed'
+                : battle.burn
+                  ? 'Burning'
+                  : '',
     )
-    get('alert').classList.toggle('danger', battle.warning)
+    get('alert').classList.toggle('danger', battle.warning || battle.enraged)
     get('return').hidden = !!p.chest || !p.farming || Boolean(p.result)
     get('return').disabled = battle.units.some((unit) => !unit.life)
     get('toast').hidden = Boolean(
-      p.chest || battle.intro || battle.warning || battle.slow || battle.burn,
+      p.chest ||
+        battle.intro ||
+        battle.warning ||
+        battle.slow ||
+        battle.burn ||
+        battle.enraged,
     )
     get('back').hidden = !p.farming
     write(get('back'), 'Return to Adventure')
@@ -117,6 +126,13 @@ export function initUI(battle, onBuy, signal) {
             ? '+' + p.result.gold + ' Gold   ·   +' + p.result.exp + ' EXP'
             : 'Your progress is safe',
         )
+        const s = p.result.summary
+        write(
+          get('summary'),
+          s
+            ? `${Number(s.seconds).toFixed(1)}s · Dealt ${Math.round(s.dealt)} · Taken ${Math.round(s.taken)}`
+            : '',
+        )
         const bonus = p.result.bonus
         write(
           get('bonus'),
@@ -124,7 +140,7 @@ export function initUI(battle, onBuy, signal) {
             ? 'Includes first clear +' +
                 bonus +
                 ' Gold · +' +
-                bonus / 2 +
+                (p.result.bonusExp ?? bonus / 2) +
                 ' EXP'
             : '',
         )

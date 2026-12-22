@@ -32,6 +32,8 @@ export class Battle {
   reset(walking = false) {
     redirectFarm(this.player)
     this.projectile = null
+    this.enraged = false
+    this.summary = { seconds: 0, dealt: 0, taken: 0 }
     this.pattern = bossPattern(this.player.stage)
     this.slow = this.burn = this.burnClock = 0
     this.pendingSkill = null
@@ -179,12 +181,24 @@ export class Battle {
     if (critical) damage = Math.round((damage * hero.mult) / 100)
     target.healthFraction = null
     damage = Math.round(damage * 10) / 10
+    this.summary[i ? 'taken' : 'dealt'] += Math.min(damage, target.life)
     target.life = Math.max(0, Math.round((target.life - damage) * 10) / 10)
+    if (
+      target.boss &&
+      target.life > 0 &&
+      !this.enraged &&
+      target.life <= target.hp * 0.3
+    ) {
+      this.enraged = true
+      // Speed up subsequent cycles, never shorten a warning already in progress.
+      target.interval /= 1.15
+    }
     if (!target.life) {
       this.projectile = null
       this.warning = false
       if (target.boss && awardChest(this.player, this.random)) {
         advance(this.player, true)
+        this.player.result.summary = this.summary
       }
       this.delay = target.boss ? victoryEnd : i ? 1.05 : travelTime
       this.queued = null
@@ -218,10 +232,12 @@ export class Battle {
         const level = this.player.level
         const reward = advance(this.player, won)
         if (!this.player.result) this.reset(true)
+        else this.player.result.summary = this.summary
         this.emit('round', { reward, levelUp: this.player.level > level })
       }
       return
     }
+    this.summary.seconds += dt
     if (this.slow) {
       this.slow = Math.max(0, this.slow - dt)
       if (!this.slow) this.emit('status', {})
@@ -270,18 +286,15 @@ export class Battle {
         this.warning = true
         this.emit('status', {})
       }
-      if (a.shot) {
+      const shot = a.shot || (a.boss && !special && this.pattern.shot)
+      if (shot) {
         // The existing attack clock is the landing deadline, even across frame skips.
-        if (
-          a.shot === 'orb' &&
-          a.cooldown <= flightTime + 0.35 &&
-          !a.chanting
-        ) {
+        if (shot === 'orb' && a.cooldown <= flightTime + 0.35 && !a.chanting) {
           a.chanting = true
           this.emit('projectile', { kind: 'chant' })
         }
         if (a.cooldown <= flightTime && !this.projectile) {
-          this.projectile = { kind: a.shot }
+          this.projectile = { kind: shot }
           this.emit('projectile', this.projectile)
         }
         if (a.cooldown <= 0) {
@@ -297,13 +310,18 @@ export class Battle {
       }
       if (!i) this.busy = recovery[0]
       else if (this.casting?.invulnerable) {
-        this.emit('status', {})
+        this.emit('evade', { i, special })
         continue
       }
-      const damage = Math.max(
+      let damage = Math.max(
         1,
         Math.round(a.attack * (special ? 1.45 : 1)) - b.defense,
       )
+      if (a.boss)
+        damage = Math.min(
+          Math.floor(b.hp * 0.6),
+          damage * (this.enraged ? 1.12 : 1),
+        )
       this.hit(i, damage, special)
       if (this.delay) break
     }

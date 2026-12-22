@@ -66,6 +66,7 @@ export const chapters = [
   {
     name: 'Dark Abyss',
     lord: 'Void Emperor',
+    bossHealth: 1.3,
     scene: 'void',
     accent: '#ff5798',
     cloak: '#872251',
